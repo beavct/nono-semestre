@@ -1,0 +1,6 @@
+[submodule "introducao-aos-sistemas-de-bancos-de-dados-mac5760/projeto1/projeto1-MAC5760"]
+	path = introducao-aos-sistemas-de-bancos-de-dados-mac5760/projeto1/projeto1-MAC5760
+	url = https://github.com/beavct/projeto1-MAC5760
+[submodule "trabalho-de-formatura-supervisionado-mac0499/beavct.github.io"]
+	path = trabalho-de-formatura-supervisionado-mac0499/beavct.github.io
+	url = https://github.com/beavct/beavct.github.io
