@@ -1,0 +1,547 @@
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%% INSERINDO COMENTÁRIOS EM ARQUIVOS .bib %%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%
+% 1. Como em outros arquivos LaTeX, comentários são iniciados por "%" e,
+%    portanto, é preciso usar "\%" para imprimir o caractere "%". Esquecer
+%    disso pode gerar erros difíceis de encontrar!
+%
+% 2. Não é possível inserir comentários dentro de uma entrada, apenas fora.
+%
+% 3. Não é possível incluir o caractere arroba em um comentário.
+%
+% 4. Se quiser desabilitar temporariamente um campo ("comentar" o campo),
+%    troque seu nome para algum nome inválido, como "author-disable".
+%    Se quiser fazer alguma observação permanente dentro de uma entrada,
+%    você também pode usar algum nome de campo inválido, como "lembrete",
+%    ou usar o campo "annotation", que normalmente é ignorado.
+%
+% 5. Se quiser desabilitar temporariamente uma entrada inteira ("comentar" a
+%    entrada), não basta colocar "%" nas linhas correspondentes por causa do
+%    caractere arroba; também é preciso remover a arroba.
+%
+% 6. Na verdade, as regras não são bem essas, mas segui-las é uma boa ideia:
+%    https://tex.stackexchange.com/a/262282
+%
+% Por exemplo, esta entrada está comentada, ou seja, não tem efeito: se
+% houvesse uma referência a ela no texto, a referência ficaria inválida.
+% Observe que, para isso, o caractere arroba antes de "book" foi apagado!
+%
+%book{JW07,
+% author    = {Richard A. Johnson and Dean W. Wichern},
+% title     = {Applied Multivariate Statistical Analysis},
+% publisher = {Pearson Prentice Hall},
+% edition   = 6,
+% year      = {2007},
+% isbn      = {978-0131877153},
+% location  = {Upper Saddle River NJ},
+%}
+
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%% O CAMPO "MONTH" %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%
+% biblatex prefere o uso do campo "date" para definir ano, mês etc. No
+% entanto, se você quiser garantir compatibilidade tanto com biblatex
+% quanto com bibtex, use os campos "year" e "month". Ambos reconhecem
+% diversos formatos para o campo "month", mas apenas um funciona
+% corretamente com os dois: o nome do mês em inglês, abreviado com três
+% letras minúsculas e sem chaves, ou seja:
+%
+% ...
+% title  = {Some title},
+% author = {Somebody},
+% year   = {2011},
+% month  = oct,
+% ...
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+% Algumas entradas não são usadas em poster.tex ou apresentacao.tex, mas
+% isso não é um problema: você pode ter um banco de dados com todos os
+% papers de seu interesse e, em um dado texto, citar apenas alguns deles.
+
+
+% Minhas referências
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%% Proposta %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+@article{ijgi9050331,
+    AUTHOR = {Guo, Dongming and Onstein, Erling},
+    TITLE = {State-of-the-Art Geospatial Information Processing in NoSQL Databases},
+    JOURNAL = {ISPRS International Journal of Geo-Information},
+    VOLUME = {9},
+    YEAR = {2020},
+    NUMBER = {5},
+    ARTICLE-NUMBER = {331},
+    URL = {https://www.mdpi.com/2220-9964/9/5/331},
+    ISSN = {2220-9964},
+    DOI = {10.3390/ijgi9050331}
+}
+
+@article{agoub2016potential,
+  title={Potential of graph databases in representing and enriching standardized Geodata},
+  author={Agoub, Amgad and Kunde, Felix and Kada, MARTIN},
+  journal={Tagungsband der},
+  volume={36},
+  pages={208--216},
+  URL = {https://www.researchgate.net/profile/Felix-Kunde/publication/305701542_Potential_of_Graph_Databases_in_Representing_and_Enriching_Standardized_Geodata/links/579a946608ae024e100e4b56/Potential-of-Graph-Databases-in-Representing-and-Enriching-Standardized-Geodata.pdf},
+  year={2016}
+}
+
+@phdthesis{pivarepsilontaurhoacuteiotadeltaetavarsigmadeveloping,
+  title={Developing a web-based application for managing geospatial data with Neo4j},
+  author={$\Pi$$\varepsilon$$\tau$$\rho$$\acute{\iota}$$\delta$$\eta$$\varsigma$, E$\upsilon$$\sigma$$\tau$$\acute{\alpha}$$\theta$$\iota$o$\varsigma$},
+  year={2022},
+  school={International Hellenic University},
+  publisher={$\Pi$$\alpha$$\nu$$\varepsilon$$\pi$$\iota$$\sigma$$\tau$$\acute{\eta}$$\mu$$\iota$o M$\alpha$$\kappa$$\varepsilon$$\delta$o$\nu$$\acute{\iota}$$\alpha$$\varsigma$},
+  url = {http://dspace.lib.uom.gr/handle/2159/33803} 
+}
+
+@mastersthesis{seufitelli2016mapping,
+  title={Mapping geographic conceptual schemas to nosql graph databases},
+  author={Seufitelli, Danilo Boechat},
+  year={2016},
+  school={Universidade Federal de Minas Gerais},
+  publisher={Universidade Federal de Minas Gerais},
+  url = {https://repositorio.ufmg.br/items/dcdcdf35-4317-43fd-843f-99a028b12fb4}
+}
+
+@inproceedings{tiwari-etal-2025-auto,
+  title = "Auto-Cypher: Improving {LLM}s on Cypher generation via {LLM}-supervised generation-verification framework",
+  author = "Tiwari, Aman  and
+    Malay, Shiva Krishna Reddy  and
+    Yadav, Vikas  and
+    Hashemi, Masoud  and
+    Madhusudhan, Sathwik Tejaswi",
+  editor = "Chiruzzo, Luis  and
+    Ritter, Alan  and
+    Wang, Lu",
+  booktitle = "Proceedings of the 2025 Conference of the Nations of the Americas Chapter of the Association for Computational Linguistics: Human Language Technologies (Volume 2: Short Papers)",
+  month = apr,
+  year = "2025",
+  address = "Albuquerque, New Mexico",
+  publisher = "Association for Computational Linguistics",
+  url = "https://aclanthology.org/2025.naacl-short.53/",
+  doi = "10.18653/v1/2025.naacl-short.53",
+  pages = "623--640",
+  isbn = "979-8-89176-190-2",
+}
+
+@article{сутягін2025multi,
+  author={Sutiagin, O. O.},
+  title={A Multi-Stage Self-Review Framework for Translating Natural Language into Neo4j Cypher Queries},
+  journal={Bionics of Intelligence (Біоніка інтелекту)},
+  volume={2},
+  number={103},
+  pages={62--71},
+  year={2025},
+  publisher = {Kharkiv National University},
+  issn    = {2663-306X},
+  address = {Kharkiv, Ukraine},
+  url={http://bionics.nure.ua/article/view/347331}
+} 
+
+@article{santos2000papel,
+  author  = {Milton Santos},
+  title   = {O papel ativo da geografia: um manifesto},
+  journal = {Revista Território},
+  year    = {2000},
+  address = {Rio de Janeiro}
+}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%% Novas referências %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+@online{neo4j:cypher-manual,
+  author       = {{Neo4j, Inc.}},
+  title        = {The Neo4j Cypher Manual},
+  year         = {2025},
+  url          = {https://neo4j.com/docs/cypher-manual/current/introduction/},
+  urldate      = {2025-05-19},
+  note         = {Covers Cypher 25, Neo4j's declarative query language for property graph databases},
+}
+
+@online{neo4j:apoc,
+  author       = {{Neo4j, Inc.}},
+  title        = {{APOC} Core Documentation},
+  year         = {2026},
+  url          = {https://neo4j.com/docs/apoc/current/},
+  urldate      = {2025-05-19},
+  note         = {Reference manual for the APOC Core library of procedures and functions for Neo4j},
+}
+
+@online{bratanic:slow-cypher,
+  author       = {Bratanic, Tomaz},
+  title        = {Slow {Cypher} Statements and How to Fix Them},
+  year         = {2022},
+  url          = {https://medium.com/neo4j/slow-cypher-statements-and-how-to-fix-them-0596e380d964},
+  urldate      = {2025-05-19},
+  publisher    = {Medium / Neo4j Developer Blog},
+  note         = {Discusses query profiling with EXPLAIN/PROFILE, dense nodes, and index hints in Cypher},
+}
+
+@online{postgresql:page,
+  author       = {{Global Development Group, PostgreSQL}},
+  title        = {{PostgreSQL} website},
+  year         = {2026},
+  url          = {https://www.postgresql.org/},
+  urldate      = {2025-05-19},
+  publisher    = {PostgreSQL Org},
+  note         = {Main page of PostgreSQL website},
+}
+
+@online{ibm:bd-rel,
+  author       = {IBM},
+  title        = {O que é um banco de dados relacional?},
+  year         = {2026},
+  url          = {https://www.ibm.com/br-pt/think/topics/relational-databases},
+  urldate      = {2025-05-19},
+  publisher    = {IBM},
+  note         = {IBM page talking a little bit about relational databases},
+}
+
+@online{microsoft:bd-rel,
+  author       = {Microsoft},
+  title        = {O que é um banco de dados relacional?},
+  year         = {2026},
+  url          = {https://azure.microsoft.com/pt-br/resources/cloud-computing-dictionary/what-is-a-relational-database},
+  urldate      = {2025-05-19},
+  publisher    = {Microsoft},
+  note         = {Microsoft page talking a little bit about relational databases},
+}
+
+@book{oreilley:graph-db,
+  author    = {Ian Robinson, Jim Webber, Emil Eifrem},
+  title     = {Graph Databases: New Opportunities for Connected Data},
+  edition   = 2,
+  publisher = {{O'Reilly Media: Technology and Business Training}},
+  month     = jun,
+  year      = {2015},
+  isbn      = {978-1-491-93200-1},
+}
+
+@online{neo4j:graphdb-concepts,
+  author       = {{Neo4j, Inc.}},
+  title        = {Graph Database Concepts},
+  year         = {2024},
+  url          = {https://neo4j.com/docs/getting-started/appendix/graphdb-concepts/},
+  urldate      = {2025-05-19},
+  publisher    = {Neo4j},
+}
+
+@online{ibge:setores-censitarios,
+  author       = {{Instituto Brasileiro de Geografia e Estatística}},
+  shortauthor  = {IBGE},
+  title        = {Malhas de Setores Censitários -- Divisões Intramunicipais},
+  year         = {2022},
+  url          = {https://www.ibge.gov.br/geociencias/organizacao-do-territorio/malhas-territoriais/26565-malhas-de-setores-censitarios-divisoes-intramunicipais.html},
+  urlaccessdate = {2025-05-26},
+  note         = {Disponível em: \url{https://www.ibge.gov.br/geociencias/organizacao-do-territorio/malhas-territoriais/26565-malhas-de-setores-censitarios-divisoes-intramunicipais.html}. Acesso em: 26 mai. 2025},
+}
+
+@online{inep:censo-escolar,
+  author       = {{Instituto Nacional de Estudos e Pesquisas Educacionais Anísio Teixeira}},
+  shortauthor  = {INEP},
+  title        = {Censo Escolar},
+  year         = {2024},
+  url          = {https://www.gov.br/inep/pt-br/areas-de-atuacao/pesquisas-estatisticas-e-indicadores/censo-escolar},
+  note         = {Disponível em: \url{https://www.gov.br/inep/pt-br/areas-de-atuacao/pesquisas-estatisticas-e-indicadores/censo-escolar}. Acesso em: 26 mai. 2025},
+}
+
+@online{datasus:cnes,
+  author       = {{Ministério da Saúde -- DATASUS}},
+  title        = {Cadastro Nacional de Estabelecimentos de Saúde ({CNES}) -- Arquivos de Base de Dados},
+  year         = {2025},
+  url          = {https://cnes.datasus.gov.br/pages/downloads/arquivosBaseDados.jsp},
+  urldate      = {2025-05-26},
+}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%% TEMPLATE P/ SITE %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%
+% 
+% online{em:branco
+%   author       = {},
+%   title        = {},
+%   year         = {2022},
+%   url          = {},
+%   urldate      = {2025-05-19},
+%   publisher    = {},
+%   note         = {},
+% }
+% 
+
+% Referências que vieram com o template
+
+@book{eco:09,
+ author     = {Umberto Eco},
+ title      = {Como se Faz uma Tese},
+ edition    = 22,
+ publisher  = {Perspectiva},
+ translator = {Gilson César Cardoso de Souza},
+ year       = {2009},
+ location   = {São Paulo},
+ isbn       = {978-85-273-0079-7},
+}
+
+@book{zobel:14,
+ author    = {Justin Zobel},
+ title     = {Writing for Computer Science},
+ publisher = {Springer London},
+ edition   = 3,
+ year      = {2014},
+ isbn      = {978-1-4471-6638-2},
+ doi       = {10.1007/978-1-4471-6639-9},
+}
+
+@book{waz:20,
+ author    = {Raul S. Wazlawick},
+ title     = {Metodologia de Pesquisa para Ciência da Computação},
+ publisher = {GEN LTC},
+ edition   = 3,
+ year      = {2020},
+ isbn      = {978-8595151093},
+}
+
+@book{higham:19,
+ author    = {Nicholas J. Higham},
+ title     = {Handbook of Writing for the Mathematical Sciences},
+ edition   = 3,
+ publisher = {{SIAM: Society for Industrial and Applied Mathematics}},
+ month     = dec,
+ year      = {2019},
+ isbn      = {978-1611976090},
+}
+
+@book{knuth:96,
+ author    = {Donald E. Knuth and Tracy Larrabee and Paul M. Roberts},
+ title     = {Mathematical Writing},
+ publisher = {The Mathematical Association of America},
+ month     = sep,
+ year      = {1996},
+ isbn      = {978-0883850633},
+}
+
+@article{floats2014,
+ author          = {Frank Mittelbach},
+ title           = {How to influence the position of float environments
+                   like figure and table in \LaTeX?},
+ journal         = {TUGboat},
+ journalsubtitle = {Communications of the \TeX\ Users Group},
+ volume          = {35},
+ number          = {3},
+ year            = 2014,
+ url             = {tug.org/TUGboat/tb35-3/tb111mitt-float.pdf},
+ urldate         = {2020-01-09},
+ publisher       = {\TeX\ {Users} {Group}},
+ address         = {Portland (OR), USA},
+}
+
+% O campo "year" é usado por bibtex; biblatex pode usar "year" ou "date"
+@manual{natbib,
+ title   = {Reference sheet for \texttt{natbib} usage},
+ author  = {Patrick W. Daly},
+ year    = {2010},
+ date    = {2010-09-13},
+ urldate = {2018-12-20},
+ url     = {mirrors.ctan.org/macros/latex/contrib/natbib/natnotes.pdf},
+}
+
+@manual{biblatex,
+ title   = {The \texttt{biblatex} Package},
+ author  = {Philip Kime and Moritz Wemheuer and Philipp Lehman},
+ year    = 2024,
+ date    = {2024-03-21},
+ urldate = {2025-01-29},
+ url     = {mirrors.ctan.org/macros/latex/contrib/biblatex/doc/biblatex.pdf},
+}
+
+@article{alon09:how,
+ author    = {Uri Alon},
+ title     = {How To Choose a Good Scientific Problem},
+ journal   = {Molecular Cell},
+ year      = {2009},
+ volume    = {35},
+ number    = {6},
+ pages     = {726--728},
+ publisher = {Cell Press},
+ month     = sep,
+ doi       = {10.1016/j.molcel.2009.09.013},
+ pages     = {726--728},
+ issn      = {1097-2765},
+}
+
+@book{tufte01:visualDisplay,
+ author    = {Edward Tufte},
+ title     = {The Visual Display of Quantitative Information},
+ year      = {2001},
+ edition   = 2,
+ publisher = {Graphics Press},
+ month     = may,
+ isbn      = {978-1930824133},
+ location  = {Cheshire CT},
+}
+
+@manual{usp:guidelines,
+ author      = {{Universidade de São Paulo -- Sistema Integrado
+                de Bibliotecas}},
+ shortauthor = {SIBiUSP},
+ title       = {Diretrizes para Apresentação de
+                Dissertações e Teses da {USP}:
+                Documento Eletrônico e Impresso},
+ year        = 2016,
+ url         = {www.teses.usp.br/index.php?option=com_content&view=article&id=52&Itemid=67},
+ urldate     = {2025-01-29},
+}
+
+@unpublished{carlis:09,
+ author  = {John V. Carlis},
+ title   = {Design: The Key to Writing (and Advising)
+            a One-Draft {Ph.D} Dissertation},
+ year    = 2009,
+ month   = oct,
+ url     = {www-users.cs.umn.edu/~carlis/one-draft.pdf},
+ urldate = {2017-11-10},
+}
+
+@book{craftresearch,
+ author    = {Wayne C. Booth and Gregory G. Colomb and Joseph M. Williams
+              and Joseph Bizup and William T. FitzGerald},
+ title     = {The Craft of Research},
+ publisher = {The University of Chicago Press},
+ year      = 2024,
+ edition   = 5,
+ isbn      = {978-0226826677},
+}
+
+@book{dissertjourney,
+ author    = {Laura Hyatt and Carol M. Roberts},
+ title     = {The Dissertation Journey},
+ publisher = {Corwin Press},
+ year      = 2023,
+ edition   = 4,
+ location  = {Thousand Oaks, CA},
+ isbn      = {978-1071891285},
+}
+
+@online{gnu83,
+ title   = {new {Unix} implementation},
+ author  = {Richard Stallman},
+ year    = 1983,
+ month   = sep,
+ url     = {www.gnu.org/gnu/initial-announcement.en.html},
+ urldate = {2025-01-29},
+}
+
+@online{FSF,
+ shortauthor = {FSF},
+ title       = {{Free Software Foundation} website},
+ year        = 2007,
+ urldate     = {2010-01-30},
+ url         = {www.gnu.org},
+}
+
+@manual{sbctemplate,
+ author  = {Luciana P. Nedel and Rafael H. Bordini
+            and Flávio Rech Wagner and Jomi F. Hübner},
+ title   = {Instructions for Authors of {SBC} Conferences
+            Papers and Abstracts},
+ year    = 2017,
+ url     = {www.sbc.org.br/documentos-da-sbc/category/169-templates-para-artigos-e-capitulos-de-livros},
+ urldate = {2018-12-13},
+}
+
+@techReport{yoon23,
+ author      = {Ana Y. F. de Lima and Fabio Kon},
+ title       = {Impacts of the {COVID-19} pandemic on
+                the bicycle sharing system in {São Paulo}},
+ institution = {Department of Computer Science, Institute of Mathematics
+                and Statistics, University of São Paulo},
+ year        = {2023},
+ month       = dec,
+ number      = {RT-MAC-2023-01},
+ url         = {interscity.org/assets/Technical_Report_Tembici_COVID.pdf},
+}
+
+@mastersThesis{shannon,
+ author  = {Claude Elwood Shannon},
+ title   = {A symbolic analysis of relay and switching circuits},
+ school  = {Massachusetts Institute of Technology
+            -- Dept. of Electrical Engineering},
+ address = {Cambridge MA},
+ year    = 1940,
+ url     = {hdl.handle.net/1721.1/11173},
+}
+
+@phdThesis{curie,
+ author  = {Marie Curie},
+ title   = {Recherches sur les substances radioactives},
+ school  = {Faculté des Sciences de Paris},
+ year    = 1903,
+ month   = jun,
+ url     = {catalogue.bnf.fr/ark:/12148/cb302919009},
+ urldate = {2025-01-29},
+}
+
+@inCollection{gridpat,
+ author    = {Raphael Yokoingawa de Camargo and Andrei Goldchleger
+              and Márcio Rodrigo de Freitas Carneiro and Fabio Kon},
+ title     = {The {Grid} architectural pattern},
+ subtitle  = {Leveraging Distributed Processing Capabilities},
+ booktitle = {Pattern Languages of Program Design},
+ series    = {Software patterns},
+ number    = 5,
+ editor    = {Dragos Manolescu and Markus Voelter and James Noble},
+ year      = 2006,
+ month     = apr,
+ isbn      = {978-0321321947},
+ publisher = {Addison-Wesley Professional},
+}
+
+@inProceedings{dbevolution,
+ author    = {Nepomuceno, Pedro Ivo Siqueira and Braghetto, Kelly Rosa},
+ title     = {Managing Semantic Evolutions in Semi-Structured Data},
+ booktitle = {Database and Expert Systems Applications:
+              {DEXA} 2023 proceedings, part {I}},
+ year      = {2023},
+ month     = aug,
+ series    = {Lecture Notes in Computer Science},
+ volume    = {14146},
+ isbn      = {978-3-031-39847-6},
+ publisher = {Springer, Cham},
+ location  = {Berlin, Heidelberg},
+ doi       = {10.1007/978-3-031-39847-6_12},
+ pages     = {179--185},
+ venue     = {Penang, Malaysia},
+ eventdate = {2023-08-28/2023-08-30},
+}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%% URLS DO SOFTWARE HERITAGE %%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+@online{soft-with-style,
+    author={{Sofware Heritage}},
+    title={Citing software with style},
+    url={www.softwareheritage.org/2020/05/26/citing-software-with-style/},
+    date={2020-05-26},
+}
+
+@softwareversion{mlh-archiver,
+  author = {Passos, Rafael and Pilone, Arthur and Mendes, Eduardo
+            and Tadokoro, David and Meirelles, Paulo},
+  organization = {University of São Paulo},
+  license = {GPL-3.0},
+  date = {2025-10-11},
+  repository = {https://github.com/linux-duks/Mailing-Lists-Archiver.git},
+  title = {Mailing Lists Archiver},
+  version = {1},
+  swhid = {swh:1:dir:9ba7404353ec9088d9e669dcc2455ecd902a0a75;origin=https://github.com/linux-duks/Mailing-Lists-Archiver;visit=swh:1:snp:5ebd4b2f7e9914ca6fece58bead6bcfd7b94e495;anchor=swh:1:rev:f98b97e004e5e4cf24cd8198d37c6233548c3ed3},
+}

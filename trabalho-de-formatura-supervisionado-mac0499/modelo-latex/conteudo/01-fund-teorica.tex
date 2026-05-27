@@ -1,0 +1,78 @@
+%!TeX root=../tese.tex
+%("dica" para o editor de texto: este arquivo é parte de um documento maior)
+% para saber mais: https://tex.stackexchange.com/q/78101
+
+\chapter{Fundamentação teórica}
+\label{cap:fund-teo}
+
+Esta seção apresenta os conceitos conceituais e tecnológicos que fundamentam o desenvolvimento deste trabalho.
+
+\section{Banco de Dados Relacional: PostgreSQL}
+\label{cap:bd-rel}
+
+O modelo relacional, idealizado por Edgar F. Codd em 1970 \footnote{As limitações do banco de dados hierárquico, usado anteriormente, levaram o pesquisador a publicar o artigo \href{https://www.seas.upenn.edu/~zives/03f/cis550/codd.pdf}{A Relational Model of Data for Large Shared Data Bank} onde teoriza o modelo de dados relacional}, representa uma das arquiteturas mais maduras, consolidadas e amplamente adotadas para o armazenamento, organização e gerenciamento de dados na ciência da computação \citep{ibm:bd-rel, microsoft:bd-rel}. Fundamentado na matemática de conjuntos e na lógica de predicados de primeira ordem, esse modelo abstrai a implementação física do armazenamento, apresentando os dados ao usuário como uma coleção de relações bidimensionais, comumente denominadas tabelas. 
+
+Em uma estrutura relacional, cada tabela (ou relação) é composta por um esquema rígido definido por colunas (atributos) e linhas (tuplas ou registros). Cada atributo possui um domínio específico, que determina o tipo de dado permitido (como inteiros, strings ou geometrias espaciais), enquanto as tuplas representam instâncias reais e únicas desses dados no plano abstrato. A integridade e o vínculo entre diferentes entidades do sistema são estabelecidos por meio de restrições de chaves: as chaves primárias (\textit{primary keys}), que garantem a identificação unívoca de uma tupla dentro de sua própria relação, e as chaves estrangeiras (\textit{foreign keys}), que mapeiam referências e dependências lógicas entre tabelas distintas.
+
+Para assegurar a confiabilidade e a consistência das informações em ambientes concorrentes, além de manter os bancos de dados relcionais grandes e complexos organizados, acessíveis e seguros, foram criados os sistemas gerenciadores de bancos de dados relacionais (SGBDR), que forncerem ferramentas para definir esquemas de banco de dados relacionais, impor relações e executar consultas SQL \citep{ibm:bd-rel}.
+
+Dentre as implementações de código aberto desse modelo, destaca-se o PostgreSQL, um sistema de banco de dados amplamente reconhecido por sua confiabilidade e estabilidade \citep{postgresql:page}. Como um sistema gerenciador de banco de dados relacional, consolidou sua viabilidade técnica ao manter padrões rigorosos de integridade e ao fornecer recursos nativos essenciais, como a execução de consultas complexas, o uso de chaves estrangeiras e o disparo de gatilhos (\textit{triggers}), assegurando o processamento seguro de transações. 
+
+O desenvolvimento do sistema é mantido por uma comunidade global e diversa, e seu código-fonte é distribuído livremente sob uma licença própria (\textit{PostgreSQL License}\footnote{Mais informações disponíveis em \url{https://www.postgresql.org/about/licence/}}). O projeto teve início em 1986 na Universidade da Califórnia em Berkeley, sob o nome original de projeto POSTGRES. Desde então, o PostgreSQL expandiu sua arquitetura ao incorporar o suporte a novos tipos de dados, incluindo dados espaciais e geoespaciais. Essa evolução o tornou uma ferramenta versátil para diferentes classes de aplicações urbanas, sendo a tecnologia que atualmente sustenta o armazenamento e o ambiente de produção da plataforma CulturaEduca.cc.
+
+\section{O Ecossistema de Dados da Plataforma CulturaEduca.cc}
+\label{sec:dados-culturaeduca}
+
+Para fundamentar as escolhas de modelagem e a necessidade de transição de arquitetura propostas neste trabalho, é indispensável compreender como os dados que sustentam a plataforma CulturaEduca estão estruturados na tecnologia relacional atual. O sistema de produção utiliza o Sistema Gerenciador de Banco de Dados Objeto-Relacional (SGBDOR) PostgreSQL como camada de persistência para gerenciar tanto as informações colaborativas inseridas pela comunidade quanto os conjuntos de dados massivos obtidos de fontes oficiais do Estado brasileiro. 
+
+Atualmente, essa base de dados consolida diferentes dimensões dos equipamentos sociais e da dinâmica demográfica do território. Para fins de clareza analítica e organização do sistema, essas informações são divididas em camadas setoriais interconectadas por meio de vínculos referenciais e chaves estrangeiras.
+
+\subsection{A Camada Territorial e Demográfica}
+A base de toda a análise espacial da plataforma baseia-se na malha territorial oficial do Instituto Brasileiro de Geografia e Estatística (IBGE) \citep{ibge:setores-censitarios}. Essa estrutura mapeia a hierarquia político-administrativa de forma descendente, organizando os dados desde o nível macro de Unidades da Federação (UFs) e Municípios, passando por Distritos, até alcançar a unidade de maior granularidade estatística: o setor censitário.
+
+Os setores censitários funcionam como a menor unidade territorial de coleta do Censo Demográfico. Na plataforma, cada registro de setor está associado a variáveis socioeconômicas fundamentais do entorno urbano, tais como a população total, a densidade demográfica, faixas etárias dominantes e indicadores de rendimento médio mensal dos domicílios. No modelo relacional do CulturaEduca, esses dados estatísticos brutos são armazenados em tabelas que utilizam o código numérico do setor como chave primária, servindo como a unidade de agregação espacial à qual os diferentes aparelhos são vinculados.
+
+\subsection{A Camada de Educação Básica}
+A infraestrutura educacional integrada ao sistema provém dos microdados do Censo Escolar, gerenciado anualmente pelo Instituto Nacional de Estudos e Pesquisas Educacionais Anísio Teixeira (INEP) \citep{inep:censo-escolar}. Conforme as diretrizes de escopo delimitadas para este projeto, o foco concentra-se estritamente nas unidades de educação básica.
+
+Nesta camada, o banco de dados armazena o cadastro detalhado das escolas públicas (municipais e estaduais) e privadas das regiões cobertas pelo projeto. Cada estabelecimento de ensino possui atributos específicos indexados, incluindo o nome da instituição, dependência administrativa, etapas de ensino ofertadas (como Ensino Fundamental I e II ou Ensino Médio), infraestrutura física da unidade e o volume total de matrículas. A associação entre uma instituição de ensino e o território ocorre por meio do armazenamento das coordenadas geográficas e da chave estrangeira que aponta para o código do setor censitário correspondente ao seu endereço.
+
+\subsection{A Camada de Saúde Coletiva}
+De forma análoga à educação, a dimensão de saúde coletiva é abastecida por dados administrativos oficiais extraídos do Cadastro Nacional de Estabelecimentos de Saúde (CNES), mantido pelo Ministério da Saúde \citep{datasus:cnes}. 
+
+Esta camada mapeia a distribuição espacial da rede de atenção básica e especializada, registrando a localização de Unidades Básicas de Saúde (UBS), postos de atendimento, hospitais e centros de assistência social. Além da localização espacial, o banco armazena o tipo de atendimento prestado e a capacidade instalada de serviços na unidade. O cruzamento entre a localização dessas redes de saúde e as escolas de educação básica é o que viabiliza a análise de intersetorialidade e a identificação de vazios assistenciais no território.
+
+\subsection{Limitações Técnicas do Modelo Atual}
+O grande gargalo dessa organização arquitetural reside no fato de que o relacionamento entre a malha demográfica do IBGE, as escolas do INEP e os postos do CNES é puramente lógico e estático, dependendo de complexas consultas de junção (\textit{joins}) ou operações geométricas em tempo de execução via extensões espaciais. 
+
+Como a plataforma gerencia o volume massivo de registros de grandes centros urbanos altamente heterogêneos — como as cidades de São Paulo, São Bernardo do Campo e Campinas —, a execução de perguntas intersetoriais multicamadas degrada sensivelmente o desempenho do SGBDOR. Essa rigidez relacional e a complexidade das sentenças SQL necessárias para cruzar essas tabelas isoladas constituem o principal obstáculo para a automação e democratização do acesso aos dados por meio de interfaces de linguagem natural, justificando a migração para o modelo de grafos.
+
+\section{Banco de Dados em Grafos: Neo4j}
+\label{cap:bd-grafo}
+
+Apesar da robustez do modelo relacional para transações estruturadas e agregações tabulares, a arquitetura baseada em tabelas rígidas impõe severas penalidades computacionais e conceituais quando o domínio do problema exige a modelagem de redes altamente interconectadas e dinâmicas. Em aplicações onde os relacionamentos entre os dados possuem igual ou maior relevância que os dados em si, os Bancos de Dados Orientados a Grafos emergem como uma alternativa arquitetural otimizada.
+
+Diferente do modelo relacional, que depende de tabelas associativas intermediárias e de operações de cruzamento em tempo de execução (\textit{joins}) altamente custosas para mapear conexões de muitos-para-muitos, os bancos de dados em grafos utilizam estruturas de dados topológicas para persistir entidades e suas interações de forma direta e nativa \citep{oreilley:graph-db}. Computacionalmente, essa abordagem elimina a necessidade de varrer índices globais ou tabelas inteiras para descobrir conexões, utilizando uma técnica conhecida como adjacência livre de índice (\textit{index-free adjacency}). Nesse modelo, cada nó (entidade) atua como um ponteiro direto para os seus nós vizinhos na memória física, permitindo que consultas complexas de caminhada na rede (\textit{traversal}) sejam executadas com complexidade computacional proporcional ao tamanho do subgrafo visitado, e não ao tamanho total da base de dados.
+
+A especificação de modelagem mais difundida no mercado e adotada neste projeto é o \textbf{Modelo de Grafos de Propriedades} (\textit{Labeled Property Graph} - LPG) \citep{oreilley:graph-db, neo4j:graphdb-concepts}, que estrutura os dados com base em três componentes fundamentais:
+\begin{itemize}
+    \item \textbf{Nós:} Representam as entidades discretas do domínio de conhecimento (como um \texttt{SetorCensitario}, uma \texttt{Escola} ou uma \texttt{UnidadeDeSaude}). Cada nó pode receber um ou mais rótulos (\textit{labels}) que determinam sua classe ou categoria dentro do grafo.
+    \item \textbf{Relacionamentos ou Arestas:} Conectam os nós de forma direcionada, estabelecendo a associação semântica e estrutural entre eles (por exemplo, \texttt{(Escola){-}[:LOCALIZADO\_EM]->(SetorCensitario)}). Toda relação em um modelo LPG possui obrigatoriamente um tipo, uma direção e um ponto de início e fim.
+    \item \textbf{Propriedades:} São pares de chave-valor que podem ser anexados de forma dinâmica tanto aos nós quanto aos relacionamentos. Isso permite guardar atributos textuais ou numéricos detalhados (como o nome e os microdados estatísticos do INEP diretamente no nó da escola, ou a distância física e o tempo de caminhada como propriedades da própria aresta de conexão).
+\end{itemize}
+
+
+\begin{figure}
+\centering
+  \includegraphics[width=0.7\textwidth]{example_graph_neo4j.png}
+  \caption{Grafo de exemplo. Adaptado de \citet{neo4j:graphdb-concepts}.\label{fig:exemplo-grafo-neo4j}}
+\end{figure}
+
+Nesse cenário, o \textbf{Neo4j} destaca-se como o SGBDG nativo de código aberto mais utilizado globalmente \citep{oreilley:graph-db}. Ao contrário de soluções híbridas que adaptam engines relacionais ou de documentos para ler grafos em uma camada superficial, o Neo4j foi projetado desde a base de sua arquitetura de armazenamento e processamento para otimizar o gerenciamento de nós e relacionamentos. 
+
+Para interagir com essa estrutura, o Neo4j introduziu a \textbf{Cypher}, uma linguagem de consulta declarativa altamente expressiva e otimizada para grafos \citep{neo4j:cypher-manual}. Inspirada na sintaxe do SQL para cláusulas estruturais (como \texttt{MATCH}, \texttt{WHERE} e \texttt{RETURN}), a Cypher utiliza uma abordagem visual baseada em arte ASCII para mapear padrões de redes. O uso de parênteses para representar nós \texttt{(e:Escola)} e setas interligadas por colchetes para representar relacionamentos \verb|-[:LOCALIZADO_EM]->| simplifica drasticamente a construção de consultas multicamadas complexas. Operações que exigiriam dezenas de linhas de códigos SQL repletos de \textit{joins} aninhados podem ser expressas em Cypher de forma concisa e legível.
+
+\section{LLMs e abordagem Multi Agente}
+\label{cap:llm-ma}
+
+* Escrever mais pra frente quando eu começar a fazer a parte de LLM
