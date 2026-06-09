@@ -2,11 +2,62 @@
 %("dica" para o editor de texto: este arquivo é parte de um documento maior)
 % para saber mais: https://tex.stackexchange.com/q/78101
 
-\chapter{Modelagem}
+z\chapter{Metodologia}
+\label{cap:metodologia}
 
-\begin{itemize}
-      \item Libs usadas
-      \item Decisões de modelagem (imagens, direcionamento das arestas, etc)
-      \item Testes iniciais 
-      \item ETL
-\end{itemize}
+Este capítulo descreve a metodologia adotada para conceber e implementar a nova arquitetura de dados da plataforma CulturaEduca.cc. O trabalho está organizado em três etapas principais e interdependentes: a modelagem do banco de dados em grafo de propriedades (Seção~\ref{sec:modelagem-grafo}), o processo de extração, transformação e carga dos dados (Seção~\ref{sec:etl}), e as ferramentas e decisões de arquitetura que orientaram as escolhas técnicas ao longo do desenvolvimento (Seções~\ref{sec:ferramentas} e~\ref{sec:decisoes-arquitetura}). O código-fonte completo de todos os scripts desenvolvidos está disponível no repositório \footnote{\url{INSERIR\_URL\_DO\_REPOSITORIO}}.
+
+\section{Modelagem do Banco de Dados em Grafo}
+\label{sec:modelagem-grafo}
+
+A modelagem do grafo de propriedades partiu da análise do esquema relacional existente no PostgreSQL do CulturaEduca.cc e da identificação de quais entidades e relacionamentos seriam melhor representados como nós e arestas no Neo4j. Nesta seção, descrevo as decisões de modelagem que guiaram esse processo, incluindo a escolha dos rótulos, o direcionamento das arestas e as propriedades armazenadas em cada elemento do grafo.
+
+\subsection{Do Modelo Relacional ao Modelo de Grafos}
+\label{subsec:transicao-modelo}
+
+A transição do modelo relacional para o modelo de grafos exigiu repensar a forma como as entidades do domínio territorial se relacionam entre si. No PostgreSQL, essas conexões são representadas por chaves estrangeiras e operações de \textit{join} em tempo de execução; no grafo, elas se tornam arestas nomeadas e direcionadas que conectam nós diretamente. Nesta subseção, apresento o mapeamento realizado entre os dois modelos, destacando os casos em que a tradução não foi imediata.
+
+\subsection{Esquema do Grafo}
+\label{subsec:esquema-grafo}
+
+O esquema final do grafo é composto por [N] tipos de nós e [M] tipos de arestas. Os nós representam as entidades territoriais e os equipamentos públicos da plataforma, enquanto as arestas codificam as relações espaciais, administrativas e de proximidade entre eles. A Figura~\ref{fig:esquema-grafo} apresenta o diagrama completo do esquema adotado.
+
+\subsection{Direcionamento das Arestas e Decisões de Modelagem}
+\label{subsec:direcao-arestas}
+
+O direcionamento das arestas foi definido com base na semântica das relações e no padrão de consultas que o sistema precisaria suportar. Por exemplo, a aresta \texttt{[:LOCALIZADO\_EM]} parte de um equipamento público em direção ao setor censitário que o contém, pois as consultas mais frequentes percorrem o grafo nesse sentido. Nesta subseção, justifico as escolhas de direção para cada tipo de aresta e descrevo as iterações de modelagem que levaram ao esquema definitivo.
+
+\section{Processo de Extração, Transformação e Carga (ETL)}
+\label{sec:etl}
+
+O pipeline de ETL foi responsável por extrair os dados das fontes originais, transformá-los para o formato esperado pelo esquema do grafo e carregá-los no Neo4j. Esta seção descreve cada uma dessas etapas, com ênfase nas decisões tomadas para garantir a integridade e a consistência dos dados ao longo do processo. Os scripts completos estão disponíveis no repositório mencionado no início deste capítulo; trechos mais extensos são referenciados como apêndices quando necessário.
+
+\subsection{Fontes de Dados}
+\label{subsec:fontes-dados}
+
+Os dados utilizados neste trabalho provêm de quatro fontes principais: o banco de dados relacional de produção do CulturaEduca.cc (PostgreSQL), a malha territorial do IBGE com os setores censitários e dados socioeconômicos do Censo Demográfico, os microdados do Censo Escolar disponibilizados pelo INEP, e o Cadastro Nacional de Estabelecimentos de Saúde (CNES) do Ministério da Saúde. O recorte geográfico adotado para validação compreende os municípios de São Paulo, São Bernardo do Campo e Campinas.
+
+\subsection{Extração e Transformação}
+\label{subsec:extracao-transformacao}
+
+A etapa de extração consistiu em exportar os dados relevantes do PostgreSQL e das bases oficiais para arquivos intermediários no formato CSV. Em seguida, os dados passaram por um processo de transformação que incluiu tratamento de valores ausentes, normalização de coordenadas geográficas, geração de identificadores únicos para o grafo e resolução de entidades duplicadas entre fontes distintas.
+
+\subsection{Carga no Neo4j}
+\label{subsec:carga-neo4j}
+
+A carga dos dados no Neo4j foi realizada utilizando [DESCREVER FERRAMENTA/ABORDAGEM]. Para evitar duplicação em recargas incrementais, utilizei a cláusula \texttt{MERGE} em vez de \texttt{CREATE}. Os índices e \textit{constraints} foram criados antes da carga para garantir a performance das operações de importação. Ao final do processo, o grafo continha [N] nós e [M] arestas distribuídos entre os tipos definidos no esquema.
+
+\section{Ferramentas Utilizadas}
+\label{sec:ferramentas}
+
+Esta seção apresenta as principais ferramentas empregadas em cada etapa da metodologia e justifica brevemente as escolhas realizadas.
+
+\section{Decisões de Arquitetura}
+\label{sec:decisoes-arquitetura}
+
+Ao longo do desenvolvimento, algumas decisões de arquitetura tiveram impacto direto no escopo e na viabilidade técnica da solução. Esta seção discute as escolhas mais relevantes, incluindo a seleção do Neo4j como SGBDG, o nível de granularidade adotado para os nós e os \textit{trade-offs} entre desnormalização e manutenibilidade do grafo.
+
+\section{Considerações Finais do Capítulo}
+\label{sec:metodologia-consideracoes}
+
+Este capítulo apresentou a metodologia completa adotada para transformar a base de dados relacional do CulturaEduca.cc em um grafo de propriedades no Neo4j. As decisões de modelagem, o pipeline de ETL e as escolhas de ferramentas e arquitetura aqui descritas estabelecem a infraestrutura sobre a qual os experimentos e a análise de desempenho serão conduzidos. O próximo capítulo [NOME DO PRÓXIMO CAPÍTULO] apresenta [DESCRIÇÃO DO QUE VEM A SEGUIR].
