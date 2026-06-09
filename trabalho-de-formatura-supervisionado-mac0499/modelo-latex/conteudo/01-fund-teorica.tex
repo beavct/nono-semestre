@@ -72,7 +72,7 @@ A especificação de modelagem mais difundida no mercado e adotada neste projeto
   \caption{Grafo de exemplo.\label{fig:exemplo-grafo-neo4j}}
 \end{figure}
 
-Nesse cenário, o \textbf{Neo4j} destaca-se como o SGBDG nativo de código aberto mais utilizado globalmente \citep{oreilley:graph-db}. Ao contrário de soluções híbridas que adaptam engines relacionais ou de documentos para ler grafos em uma camada superficial, o Neo4j foi projetado desde a base de sua arquitetura de armazenamento e processamento para otimizar o gerenciamento de nós e relacionamentos. 
+Nesse cenário, o \textbf{Neo4j} destaca-se como o SGBDG nativo de código aberto mais utilizado globalmente \citep{dbengines:graph-ranking}. Ao contrário de soluções híbridas que adaptam engines relacionais ou de documentos para ler grafos em uma camada superficial, o Neo4j foi projetado desde a base de sua arquitetura de armazenamento e processamento para otimizar o gerenciamento de nós e relacionamentos. 
 
 Para interagir com essa estrutura, o Neo4j introduziu a \textbf{Cypher}, uma linguagem de consulta declarativa altamente expressiva e otimizada para grafos \citep{neo4j:cypher-manual}. Inspirada na sintaxe do SQL para cláusulas estruturais (como \texttt{MATCH}, \texttt{WHERE} e \texttt{RETURN}), a Cypher utiliza uma abordagem visual baseada em arte ASCII para mapear padrões de redes. O uso de parênteses para representar nós \texttt{(e:Escola)} e setas interligadas por colchetes para representar relacionamento, como em \verb|-[:LOCALIZADO_EM]->|, simplifica a construção de consultas multicamadas complexas. Operações que exigiriam dezenas de linhas de códigos SQL repletos de \textit{joins} aninhados podem ser expressas em Cypher de forma concisa e legível.
 
