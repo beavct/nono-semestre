@@ -1,0 +1,1 @@
+Quais estabelecimentos não oferecem internet para o uso dos alunos (in_internet_alunos = '0') ou operam sem nenhuma banda larga (in_banda_larga = '0')?

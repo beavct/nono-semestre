@@ -1,0 +1,1 @@
+Quais escolas de um distrito atendem simultaneamente turmas de Creche (qt_tur_inf_cre > 0) e turmas de Ensino Médio (qt_tur_med > 0)?

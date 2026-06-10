@@ -1,0 +1,3 @@
+Qual é a distribuição das escolas pelo seu status de atividade, mapeado pela coluna de funcionamento (tp_situacao_funcionamento / status_funcionamento)?
+
+// Todas aqui apareceram como "Em funcionamento", nenhuma escola se encaixou em outra categoria

@@ -1,0 +1,1 @@
+Quais escolas não possuem infraestrutura sanitária básica ligada à rede pública, mapeada pelas variáveis de esgoto (in_esgoto_rede_publica = '0' e in_esgoto_fossa = '0')?

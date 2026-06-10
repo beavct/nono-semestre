@@ -1,0 +1,1 @@
+Quantas escolas possuem infraestrutura de esporte e lazer ativa, medida pelas variáveis de quadras (in_quadra_esportes_coberta = '1' ou in_quadra_esportes_descoberta = '1')?

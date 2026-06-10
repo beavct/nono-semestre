@@ -1,0 +1,1 @@
+Quais escolas possuem infraestrutura laboratorial para o ensino prático, indicada pela presença de laboratório de ciências (in_laboratorio_ciencias = '1') no território?

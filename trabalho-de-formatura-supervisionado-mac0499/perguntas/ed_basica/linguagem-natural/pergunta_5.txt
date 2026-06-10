@@ -1,0 +1,1 @@
+Quais aparelhos de educação básica operam sem acesso a água potável tratada (in_agua_potavel = '0') ou sem abastecimento de água (in_agua_inexistente = '1')?
