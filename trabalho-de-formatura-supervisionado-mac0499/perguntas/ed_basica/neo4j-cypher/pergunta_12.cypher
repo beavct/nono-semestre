@@ -1,4 +1,4 @@
-MATCH (m:Municipio)<-[:PARTE_DE*1..3]-(d:Distrito)<-[:PARTE_DE*1..2]-(s:SetorCensitario)-[:HAS_PROFILE]->(p:PerfilDomiciliosParte2)
+MATCH (m:Municipio)<-[:PARTE_DE]-(d:Distrito)<-[:PARTE_DE*1..2]-(s:SetorCensitario)-[:HAS_PROFILE]->(p:PerfilDomiciliosParte2)
 MATCH (s)<-[:LOCALIZADA_EM]-(e:Escola)
 WHERE m.cd_mun IN ['3550308', '3509502', '3548708']
   AND e.rede_ensino IN [1, 2, 3]

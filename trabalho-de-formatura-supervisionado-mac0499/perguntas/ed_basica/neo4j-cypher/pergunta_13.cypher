@@ -1,4 +1,4 @@
-MATCH (m:Municipio)<-[:PARTE_DE*1..3]-(d:Distrito)<-[:PARTE_DE*1..2]-(s:SetorCensitario)-[:HAS_PROFILE]->(p:PerfilParentesco)
+MATCH (m:Municipio)<-[:PARTE_DE]-(d:Distrito)<-[:PARTE_DE*1..2]-(s:SetorCensitario)-[:HAS_PROFILE]->(p:PerfilParentesco)
 WHERE m.cd_mun IN ['3550308', '3509502', '3548708']
 WITH m, d, sum(coalesce(p.v01211, 0)) AS total_familias_estendidas
 
