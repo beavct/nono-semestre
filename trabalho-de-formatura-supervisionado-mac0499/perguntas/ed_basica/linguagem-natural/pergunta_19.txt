@@ -1,0 +1,1 @@
+Listar as escolas privadas (tp_dependencia = '4') que oferecem turmas de Educação Infantil (qt_tur_inf > 0) inseridas em distritos com forte perfil demográfico de primeira infância, cuja população de 0 a 4 anos (v01020 + v01009) é expressiva?

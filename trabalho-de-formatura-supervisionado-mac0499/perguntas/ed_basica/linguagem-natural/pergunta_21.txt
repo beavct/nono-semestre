@@ -1,0 +1,3 @@
+Qual o número de turmas de creche em tempo integral (qt_tur_inf_cre_int) implantadas em bairros onde o arranjo familiar vulnerável é expressivo, composto por mulheres responsáveis pela unidade doméstica sem cônjuge (v01215)?
+
+// Essa consulta demora quase um minuto em SQL

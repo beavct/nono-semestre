@@ -1,0 +1,1 @@
+Quais escolas que oferecem turmas de Ensino Médio Noturno (qt_tur_med > 0 e qt_tur_bas_n > 0) estão localizadas em setores censitários onde a população jovem de 15 a 19 anos não alfabetizada (v00644 - v00748) demanda abertura de turmas de EJA?

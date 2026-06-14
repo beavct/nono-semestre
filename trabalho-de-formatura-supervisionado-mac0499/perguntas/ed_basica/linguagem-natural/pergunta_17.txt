@@ -1,0 +1,1 @@
+Mapeie os distritos que apresentam gargalos na Educação Infantil, onde o número total de domicílios com presença de crianças de 0 a 9 anos (v00008) ultrapassa 5.000, mas que contam com menos de 3 escolas com turmas de creche (qt_tur_inf_cre > 0)?

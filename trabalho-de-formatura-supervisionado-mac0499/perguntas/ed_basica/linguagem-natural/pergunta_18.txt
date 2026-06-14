@@ -1,0 +1,1 @@
+Qual o total de domicílios ocupados com adensamento excessivo, possuindo mais de 5 moradores (v00078), localizados nas proximidades de unidades escolares que ofertam turmas de ensino semipresencial ou EAD (qt_tur_bas_ead), para avaliar barreiras físicas de estudo doméstico?

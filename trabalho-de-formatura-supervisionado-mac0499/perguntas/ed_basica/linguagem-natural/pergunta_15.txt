@@ -1,0 +1,1 @@
+Qual o total de turmas de Educação Especial Exclusiva (qt_tur_esp_ce) ofertadas em setores censitários vulneráveis que possuem alta densidade de domicílios do tipo casa de cômodos ou cortiço (v00050)?

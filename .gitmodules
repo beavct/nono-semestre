@@ -4,3 +4,6 @@
 [submodule "trabalho-de-formatura-supervisionado-mac0499/beavct.github.io"]
 	path = trabalho-de-formatura-supervisionado-mac0499/beavct.github.io
 	url = https://github.com/beavct/beavct.github.io
+[submodule "trabalho-de-formatura-supervisionado-mac0499/mac0499-tcc"]
+	path = trabalho-de-formatura-supervisionado-mac0499/mac0499-tcc
+	url = https://github.com/beavct/mac0499-tcc.git
