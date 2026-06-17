@@ -1,1 +1,0 @@
-Quais distritos apresentam os maiores gargalos de Educação Especial Inclusiva, cruzando a menor quantidade de escolas com turmas ativas (qt_tur_esp_cc > 0) frente ao maior volume absoluto de jovens de 15 a 19 anos (v01012 + v01025)?

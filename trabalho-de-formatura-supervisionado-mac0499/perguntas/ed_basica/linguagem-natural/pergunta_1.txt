@@ -1,1 +1,0 @@
-Quantas escolas de educação básica existem por Distrito, usando a contagem do identificador único co_entidade?

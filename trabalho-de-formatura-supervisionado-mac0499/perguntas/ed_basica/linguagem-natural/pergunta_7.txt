@@ -1,1 +1,0 @@
-Quais escolas contam com espaços de alimentação adequados, indicados pela presença de refeitório (in_refeitorio = '1')?

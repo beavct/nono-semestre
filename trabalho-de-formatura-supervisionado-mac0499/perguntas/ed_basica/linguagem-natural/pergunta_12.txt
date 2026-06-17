@@ -1,1 +1,0 @@
-Quais escolas públicas de Ensino Médio do Turno Diurno (qt_tur_med > 0 e qt_tur_bas_d > 0) estão localizadas em setores censitários que demandam políticas de preservação e apoio social, onde a pessoa responsável pelo domicílio é de cor/raça indígena (v00094)?

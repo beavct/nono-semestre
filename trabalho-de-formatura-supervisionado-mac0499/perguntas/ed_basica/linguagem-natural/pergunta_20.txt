@@ -1,1 +1,0 @@
-Quantas escolas públicas municipais (tp_dependencia = '3') dão cobertura de ensino fundamental a setores censitários urbanos que registram o maior número de crianças residentes em domicílios improvisados (v00009)?

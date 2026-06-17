@@ -1,1 +1,0 @@
-Qual é a proporção de escolas públicas (municipais e estaduais) em relação às privadas no território, filtrando pela dependência administrativa (tp_dependencia / rede_ensino)?

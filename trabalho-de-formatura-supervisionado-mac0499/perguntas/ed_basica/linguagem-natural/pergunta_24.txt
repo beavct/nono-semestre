@@ -1,1 +1,0 @@
-Mapeie a distribuição da oferta de turmas de Educação de Jovens e Adultos (EJA) de Ensino Médio (qt_tur_eja_med) pelos Municípios do estudo, confrontando com a população analfabeta de 15 a 19 anos residente em cada cidade (v00644).
