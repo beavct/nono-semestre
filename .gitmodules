@@ -7,7 +7,6 @@
 [submodule "trabalho-de-formatura-supervisionado-mac0499/mac0499-tcc"]
 	path = trabalho-de-formatura-supervisionado-mac0499/mac0499-tcc
 	url = https://github.com/beavct/mac0499-tcc.git
-
 [submodule "introducao-aos-sistemas-de-bancos-de-dados-mac5760/projeto2/projeto2-MAC5760"]
 	path = introducao-aos-sistemas-de-bancos-de-dados-mac5760/projeto2/projeto2-MAC5760
 	url = https://github.com/beavct/projeto2-MAC5760

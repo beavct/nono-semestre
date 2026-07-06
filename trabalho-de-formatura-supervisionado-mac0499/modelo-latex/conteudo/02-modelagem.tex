@@ -2,10 +2,10 @@
 %("dica" para o editor de texto: este arquivo é parte de um documento maior)
 % para saber mais: https://tex.stackexchange.com/q/78101
 
-z\chapter{Metodologia}
+\chapter{Metodologia}
 \label{cap:metodologia}
 
-Este capítulo descreve a metodologia adotada para conceber e implementar a nova arquitetura de dados da plataforma CulturaEduca.cc. O trabalho está organizado em três etapas principais e interdependentes: a modelagem do banco de dados em grafo de propriedades (Seção~\ref{sec:modelagem-grafo}), o processo de extração, transformação e carga dos dados (Seção~\ref{sec:etl}), e as ferramentas e decisões de arquitetura que orientaram as escolhas técnicas ao longo do desenvolvimento (Seções~\ref{sec:ferramentas} e~\ref{sec:decisoes-arquitetura}). O código-fonte completo de todos os scripts desenvolvidos está disponível no repositório \footnote{\url{INSERIR\_URL\_DO\_REPOSITORIO}}.
+Este capítulo descreve a metodologia adotada para conceber e implementar a nova arquitetura de dados da plataforma CulturaEduca.cc. O trabalho está organizado em três etapas principais e interdependentes: a modelagem do banco de dados em grafo de propriedades (Seção~\ref{sec:modelagem-grafo}), o processo de extração, transformação e carga dos dados (Seção~\ref{sec:etl}), e as ferramentas e decisões de arquitetura que orientaram as escolhas técnicas ao longo do desenvolvimento (Seções~\ref{sec:ferramentas} e~\ref{sec:decisoes-arquitetura}). O código-fonte completo de todos os scripts desenvolvidos está disponível no repositório \footnote{\url{https://github.com/beavct/mac0499-tcc}}.
 
 \section{Modelagem do Banco de Dados em Grafo}
 \label{sec:modelagem-grafo}
@@ -15,49 +15,145 @@ A modelagem do grafo de propriedades partiu da análise do esquema relacional ex
 \subsection{Do Modelo Relacional ao Modelo de Grafos}
 \label{subsec:transicao-modelo}
 
-A transição do modelo relacional para o modelo de grafos exigiu repensar a forma como as entidades do domínio territorial se relacionam entre si. No PostgreSQL, essas conexões são representadas por chaves estrangeiras e operações de \textit{join} em tempo de execução; no grafo, elas se tornam arestas nomeadas e direcionadas que conectam nós diretamente. Nesta subseção, apresento o mapeamento realizado entre os dois modelos, destacando os casos em que a tradução não foi imediata.
+A transição do modelo relacional para o modelo de grafos exigiu repensar a forma como as entidades do domínio territorial se relacionam entre si. Uma análise do esquema de produção do CulturaEduca.cc revelou uma característica determinante para a modelagem: a associação entre os equipamentos públicos (escolas e unidades de saúde) e o território \textbf{não era materializada por chaves estrangeiras}. As tabelas de equipamentos não armazenam o código do setor censitário ao qual pertencem; em vez disso, cada equipamento guarda apenas suas coordenadas geográficas, na forma de um ponto (colunas de latitude e longitude e a geometria \texttt{\_geom}), enquanto cada setor censitário guarda o polígono de sua área de abrangência.
+
+O vínculo entre um equipamento e o setor que o contém era, portanto, estabelecido \textit{a posteriori}, por meio de uma operação espacial da extensão PostGIS – a função \texttt{ST\_Contains}, que verifica se o polígono de um setor contém o ponto de um equipamento. Como essa relação não era persistida, ela precisava ser recalculada a cada consulta que cruzasse equipamentos e território, o que representa um custo computacional recorrente e significativo, sobretudo em bases com dezenas de milhares de setores e equipamentos.
+
+Essa constatação orientou a decisão central da modelagem: transpor uma relação que, no modelo relacional, era \textbf{implícita e efêmera} (um cálculo geométrico repetido em tempo de execução) para uma relação \textbf{explícita e persistente} no grafo, na forma de uma aresta direcionada \texttt{[:LOCALIZADA\_EM]} que conecta o nó do equipamento ao nó do setor. O cálculo espacial passa a ser executado uma única vez, durante a carga dos dados (Seção~\ref{sec:etl}), e o resultado fica gravado como uma aresta que pode ser percorrida diretamente, sem qualquer recálculo, em todas as consultas subsequentes.
+
+Já as relações hierárquicas do território – a cadeia que vai do setor censitário até a unidade federativa – eram expressas no modelo relacional por atributos de código presentes na própria tabela de setores (código do município, do distrito, do subdistrito e assim por diante). No grafo, cada nível dessa hierarquia foi promovido a um nó distinto, e os vínculos entre eles foram materializados por arestas \texttt{[:PARTE\_DE]}, substituindo a necessidade de agrupamentos e junções por atributo por uma travessia direta na estrutura do grafo. As subseções seguintes detalham o esquema resultante e as decisões de direcionamento das arestas.
 
 \subsection{Esquema do Grafo}
 \label{subsec:esquema-grafo}
 
-O esquema final do grafo é composto por [N] tipos de nós e [M] tipos de arestas. Os nós representam as entidades territoriais e os equipamentos públicos da plataforma, enquanto as arestas codificam as relações espaciais, administrativas e de proximidade entre eles. A Figura~\ref{fig:esquema-grafo} apresenta o diagrama completo do esquema adotado.
+O esquema final do grafo é composto por 16 tipos de nós (\textit{labels}) e 3 tipos de arestas. A Figura~\ref{fig:esquema-grafo} apresenta o diagrama completo do esquema adotado. Os nós organizam-se em três grupos conceituais: a hierarquia territorial, os equipamentos públicos e os perfis censitários.
+
+\begin{figure}[htb]
+  \centering
+  \includegraphics[width=\textwidth]{TCC_Modelagem_BD2.png}
+  \caption{Esquema do grafo de propriedades adotado para o CulturaEduca.cc, com os tipos de nós, as arestas que os conectam e um resumo das propriedades de cada elemento.\label{fig:esquema-grafo}}
+\end{figure}
+
+O primeiro grupo, a \textbf{hierarquia territorial}, reproduz a organização político-administrativa do IBGE em seis níveis, do mais abrangente ao mais granular: \texttt{UF}, \texttt{Municipio}, \texttt{Distrito}, \texttt{Subdistrito}, \texttt{Bairro} e \texttt{SetorCensitario}. Cada nível é representado por um tipo de nó distinto, identificado pelo código oficial correspondente (por exemplo, \texttt{cd\_mun} para o município e \texttt{cd\_setor} para o setor censitário). O setor censitário, menor unidade de agregação do Censo, é o nó central do modelo: é nele que se ancoram tanto os equipamentos públicos quanto os indicadores socioeconômicos, e é a partir dele que as consultas territoriais se propagam. As sete variáveis básicas do Censo (população total, domicílios e afins) são armazenadas como propriedades diretas do próprio nó \texttt{SetorCensitario}, junto ao polígono de sua área em formato WKT.
+
+O segundo grupo reúne os \textbf{equipamentos públicos}: \texttt{Escola}, proveniente dos microdados do Censo Escolar do INEP, e \texttt{EquipamentoSaude}, proveniente do CNES. Cada nó de equipamento concentra os atributos descritivos de sua fonte – para as escolas, dados de infraestrutura, etapas de ensino e turmas ofertadas; para as unidades de saúde, os tipos de atendimento e convênios – além de sua localização geográfica como um ponto espacial.
+
+O terceiro grupo é o dos \textbf{perfis censitários}, um conjunto de oito tipos de nó que desmembram os agregados do Censo Demográfico por tema: \texttt{PerfilAlfabetizacao}, \texttt{PerfilDemografia}, \texttt{PerfilParentesco}, \texttt{PerfilRacaCor}, \texttt{PerfilDomiciliosParte1}, \texttt{PerfilDomiciliosParte2}, \texttt{PerfilDomiciliosParte3} e \texttt{PerfilEntornoDomicilios}. Cada perfil agrupa dezenas ou centenas de variáveis do Censo referentes ao seu tema e conecta-se ao setor censitário que descreve. A decisão de manter os perfis como nós separados do setor – em vez de embutir todas as centenas de variáveis como propriedades do próprio \texttt{SetorCensitario} – é discutida na Seção~\ref{sec:decisoes-arquitetura}.
+
+As três arestas que estruturam o grafo são: \texttt{[:PARTE\_DE]}, que encadeia os níveis da hierarquia territorial e liga os setores a ela; \texttt{[:LOCALIZADA\_EM]}, que conecta cada equipamento público ao setor censitário que o contém; e \texttt{[:TEM\_PERFIL]}, que associa um setor censitário aos seus perfis censitários. O direcionamento de cada uma é justificado na Subseção~\ref{subsec:direcao-arestas}.
 
 \subsection{Direcionamento das Arestas e Decisões de Modelagem}
 \label{subsec:direcao-arestas}
 
-O direcionamento das arestas foi definido com base na semântica das relações e no padrão de consultas que o sistema precisaria suportar. Por exemplo, a aresta \texttt{[:LOCALIZADO\_EM]} parte de um equipamento público em direção ao setor censitário que o contém, pois as consultas mais frequentes percorrem o grafo nesse sentido. Nesta subseção, justifico as escolhas de direção para cada tipo de aresta e descrevo as iterações de modelagem que levaram ao esquema definitivo.
+No modelo de grafos de propriedades, toda aresta é obrigatoriamente direcionada. Convém esclarecer, no entanto, que essa direção não impede a travessia no sentido inverso: a linguagem Cypher permite percorrer uma aresta em qualquer sentido, e consultas que ignoram a direção têm desempenho equivalente às que a respeitam \citep{neo4j:cypher-manual}. A direção, portanto, cumpre sobretudo um papel \textbf{semântico} – ela expressa o significado natural da relação – e serve como convenção que torna o esquema e as consultas mais legíveis.
+
+Adotou-se como princípio orientar cada aresta do elemento mais específico para o mais abrangente, acompanhando a leitura natural da relação. A aresta \texttt{[:PARTE\_DE]} parte sempre da unidade menor em direção à maior: um setor censitário \emph{é parte de} um bairro, que \emph{é parte de} um subdistrito, e assim sucessivamente até a unidade federativa. Analogamente, \texttt{[:LOCALIZADA\_EM]} parte do equipamento em direção ao território – uma escola \emph{está localizada em} um setor –, e \texttt{[:TEM\_PERFIL]} parte do setor em direção ao perfil que o caracteriza. Essa convenção uniforme faz com que os padrões escritos em Cypher espelhem a frase que descreve a relação, reduzindo a chance de erro na formulação das consultas – um aspecto especialmente relevante neste trabalho, em que as consultas Cypher são produzidas automaticamente a partir de linguagem natural.
+
+Uma consideração de desempenho, porém, merece atenção mesmo quando a direção é semanticamente clara: o problema dos \textbf{nós densos} (\textit{dense nodes}), isto é, nós que acumulam um número muito elevado de arestas \citep{bratanic:slow-cypher}. Na hierarquia territorial, os níveis superiores são naturalmente densos – um único nó de unidade federativa concentra as arestas \texttt{[:PARTE\_DE]} de todos os municípios do estado, que por sua vez agregam, transitivamente, todos os setores. Uma consulta que precise, por exemplo, contar equipamentos por município deve, portanto, ser ancorada no nível apropriado da hierarquia e descer em direção aos setores, em vez de partir do topo e varrer indiscriminadamente toda a rede subordinada. As consultas desenvolvidas para este trabalho seguem esse padrão, iniciando o percurso no nó de \texttt{Municipio} correspondente ao recorte de interesse antes de descer até os setores e seus equipamentos, o que restringe a travessia ao subgrafo relevante.
+
+\subsection{Índices}
+\label{subsec:indices}
+
+Um índice é uma estrutura de dados auxiliar que permite localizar rapidamente os registros que satisfazem um predicado, evitando a varredura completa da base. O ganho é mais expressivo justamente nas operações de \textit{lookup} que servem de ponto de entrada para uma consulta – por exemplo, encontrar o nó de um município específico a partir de seu código ou de seu nome antes de percorrer o grafo a partir dele.
+
+No banco relacional original, essa preocupação já estava presente: a inspeção do esquema do CulturaEduca.cc revelou um conjunto de índices previamente definidos sobre as tabelas de interesse. Além das chaves primárias e de restrições de unicidade sobre os identificadores (\texttt{cd\_setor}, \texttt{co\_entidade}, \texttt{co\_unidade}), havia índices B-tree sobre esses mesmos códigos e, notavelmente, índices espaciais do tipo GiST sobre as colunas geométricas (\texttt{\_geom} e \texttt{\_geog}) – estes últimos essenciais para o desempenho das operações de \texttt{ST\_Contains} usadas no cruzamento espacial entre equipamentos e setores. Havia ainda, na tabela de unidades de saúde, um índice sobre o nome do estabelecimento (\texttt{no\_fantasia}), indício de que a busca textual por nome é um padrão de acesso relevante no domínio da aplicação.
+
+O Neo4j adota mais de um tipo de índice, cada um voltado a uma classe de predicado \citep{neo4j:cypher-manual}. O índice \textit{range} é o padrão e atende à maioria dos predicados de igualdade e de faixa; o índice \textit{text} é otimizado para operações sobre cadeias de caracteres, como \texttt{CONTAINS} e \texttt{STARTS WITH}; o índice \textit{point} atende a predicados sobre valores espaciais; e o índice \textit{token lookup} resolve a busca por rótulos de nós e tipos de arestas. Existe ainda o índice \textit{full-text}, voltado à busca textual tokenizada e tolerante, acessado por procedimentos específicos.
+
+Parte da indexação no Neo4j é automática. Todo banco recém-criado já possui dois índices \textit{token lookup} – um para rótulos de nós e outro para tipos de arestas –, o que garante desempenho às buscas por rótulo, como \texttt{MATCH (m:Municipio)} \citep{neo4j:cypher-manual}. Além disso, as restrições de unicidade criadas para os identificadores dos nós territoriais (Seção~\ref{sec:etl}) são automaticamente sustentadas por índices \textit{range}: ``\textit{property uniqueness constraints and key constraints are backed by range indexes}'' \citep{neo4j:cypher-manual}. Na prática, isso significa que os códigos oficiais usados como identificadores – \texttt{cd\_mun}, \texttt{cd\_dist}, \texttt{cd\_setor} e demais – já ficam indexados sem necessidade de declaração explícita, cobrindo o principal ponto de entrada das consultas territoriais.
+
+Restam, contudo, as buscas por \textbf{nome}, que não são cobertas pelos índices automáticos, pois os nomes não são propriedades de identificação únicas. Como o objetivo deste trabalho é permitir que usuários não especialistas consultem a base em linguagem natural, e como essas consultas frequentemente se referem a entidades pelo nome (o nome de uma escola, de um bairro ou de um município), a indexação dessas propriedades textuais é uma otimização pertinente. Prevê-se, portanto, a criação de índices sobre as propriedades de nome dos nós de \texttt{Escola}, \texttt{EquipamentoSaude} e dos níveis territoriais nomeados. 
+
+% TODO: Falar do índice que eu escolhi
+
+% A escolha entre um índice \textit{text} – que dá suporte a predicados como \texttt{CONTAINS} com a sintaxe usual de Cypher – e um índice \textit{full-text} – que oferece busca tokenizada e tolerante a variações de grafia – depende de como a camada de tradução de linguagem natural formulará as buscas por nome, decisão a ser consolidada na etapa correspondente do trabalho.
 
 \section{Processo de Extração, Transformação e Carga (ETL)}
 \label{sec:etl}
 
-O pipeline de ETL foi responsável por extrair os dados das fontes originais, transformá-los para o formato esperado pelo esquema do grafo e carregá-los no Neo4j. Esta seção descreve cada uma dessas etapas, com ênfase nas decisões tomadas para garantir a integridade e a consistência dos dados ao longo do processo. Os scripts completos estão disponíveis no repositório mencionado no início deste capítulo; trechos mais extensos são referenciados como apêndices quando necessário.
+O pipeline de \textit{Extração, Transformação e Carga} (ETL) foi responsável por ler os dados do banco relacional de origem, adequá-los ao esquema do grafo e carregá-los no Neo4j. O processo foi implementado em Python e organizado em cinco etapas sequenciais e independentes, cada uma correspondendo a um \textit{script} próprio: (1) a hierarquia territorial; (2) as escolas; (3) os equipamentos de saúde; (4) os perfis censitários; e (5) a criação dos índices. A ordem é significativa, pois as etapas posteriores conectam-se aos nós de setor censitário criados na primeira. As subseções seguintes descrevem as fontes de dados, o tratamento aplicado na extração e a estratégia de carga. O código-fonte completo está disponível no repositório mencionado no início deste capítulo.
 
 \subsection{Fontes de Dados}
 \label{subsec:fontes-dados}
 
-Os dados utilizados neste trabalho provêm de quatro fontes principais: o banco de dados relacional de produção do CulturaEduca.cc (PostgreSQL), a malha territorial do IBGE com os setores censitários e dados socioeconômicos do Censo Demográfico, os microdados do Censo Escolar disponibilizados pelo INEP, e o Cadastro Nacional de Estabelecimentos de Saúde (CNES) do Ministério da Saúde. O recorte geográfico adotado para validação compreende os municípios de São Paulo, São Bernardo do Campo e Campinas.
+Todos os dados utilizados neste trabalho foram obtidos a partir do banco de dados relacional de produção do CulturaEduca.cc, um SGBDOR PostgreSQL com a extensão espacial PostGIS. Esse banco consolida, em um único schema, conjuntos de dados de três origens oficiais do Estado brasileiro, já tratados e georreferenciados pela equipe da plataforma:
+
+\begin{itemize}
+    \item a \textbf{malha territorial e os agregados do Censo Demográfico 2022}, do IBGE, que fornecem os setores censitários – com seus polígonos e variáveis socioeconômicas – e a hierarquia político-administrativa;
+    \item os \textbf{microdados do Censo Escolar 2024}, do INEP, com o cadastro e os atributos das escolas de educação básica;
+    \item o \textbf{Cadastro Nacional de Estabelecimentos de Saúde (CNES) 2025}, do Ministério da Saúde, com as unidades de saúde e seus tipos de atendimento.
+\end{itemize}
+
+O recorte geográfico adotado para a validação compreende os municípios de São Paulo, São Bernardo do Campo e Campinas. O pipeline, contudo, é parametrizável quanto ao recorte: um único ajuste de configuração permite alternar entre esse conjunto de municípios e a carga de todos os municípios de uma unidade federativa, o que foi utilizado para avaliar o comportamento da solução em escala ampliada.
 
 \subsection{Extração e Transformação}
 \label{subsec:extracao-transformacao}
 
-A etapa de extração consistiu em exportar os dados relevantes do PostgreSQL e das bases oficiais para arquivos intermediários no formato CSV. Em seguida, os dados passaram por um processo de transformação que incluiu tratamento de valores ausentes, normalização de coordenadas geográficas, geração de identificadores únicos para o grafo e resolução de entidades duplicadas entre fontes distintas.
+A extração foi feita por consultas SQL diretamente sobre o PostgreSQL, restritas ao recorte geográfico em vigor. Duas transformações mereceram atenção especial nessa etapa.
+
+A primeira é a resolução espacial do vínculo entre equipamentos e território. Como discutido na Subseção~\ref{subsec:transicao-modelo}, esse vínculo não existia de forma persistente; ele foi materializado na própria consulta de extração, por meio da função \texttt{ST\_Contains} do PostGIS, que associa cada equipamento ao setor censitário cujo polígono o contém. Assim, o custo do cálculo espacial – amparado pelos índices GiST existentes no banco de origem – é pago uma única vez, durante a extração, e não a cada consulta futura ao grafo.
+
+A segunda é a adequação de tipos. Os microdados oficiais representam campos booleanos como cadeias ou inteiros (por exemplo, \texttt{'0'} e \texttt{'1'} para indicar a ausência ou a presença de um item de infraestrutura escolar), e valores ausentes aparecem de formas variadas. Na transformação, esses campos foram convertidos para os tipos nativos do Neo4j – inteiros, números de ponto flutuante e booleanos –, de modo que as propriedades dos nós tenham tipagem coerente e as consultas possam usar comparações diretas. As colunas a incorporar em cada tipo de equipamento são declaradas em arquivos de configuração externos ao código, o que permite ajustar o conjunto de atributos importados sem alterar a lógica de carga.
 
 \subsection{Carga no Neo4j}
 \label{subsec:carga-neo4j}
 
-A carga dos dados no Neo4j foi realizada utilizando [DESCREVER FERRAMENTA/ABORDAGEM]. Para evitar duplicação em recargas incrementais, utilizei a cláusula \texttt{MERGE} em vez de \texttt{CREATE}. Os índices e \textit{constraints} foram criados antes da carga para garantir a performance das operações de importação. Ao final do processo, o grafo continha [N] nós e [M] arestas distribuídos entre os tipos definidos no esquema.
+A carga foi realizada por meio do \textit{driver} oficial do Neo4j para Python, que envia comandos Cypher diretamente ao banco. Essa abordagem dispensa a geração de arquivos intermediários e a etapa manual de copiá-los para o diretório de importação do Neo4j, mantendo todo o fluxo – da consulta ao PostgreSQL à escrita no grafo – em um único processo automatizado.\footnote{Opcionalmente, o pipeline pode também gravar os dados extraídos em arquivos CSV, recurso usado apenas para conferência manual durante o desenvolvimento.}
+
+Para criar nós e arestas empregou-se a cláusula \texttt{MERGE}, em vez de \texttt{CREATE}. O \texttt{MERGE} verifica a existência do elemento antes de criá-lo, o que torna a carga idempotente: reexecuções não geram nós duplicados, e a hierarquia territorial – em que muitos setores compartilham o mesmo município ou distrito – é montada sem repetição de nós. As restrições de unicidade sobre os identificadores foram criadas antes da carga, tanto para garantir a integridade quanto para que o \texttt{MERGE} se apoiasse nos índices correspondentes.
+
+Um aspecto prático da carga mereceu tratamento específico: os nós de perfil censitário possuem um número muito elevado de propriedades – algumas tabelas de agregados do Censo têm centenas de variáveis. Ao enviar esses nós em lotes (\textit{batches}) para o Neo4j, lotes grandes de nós tão ``largos'' esgotavam a memória de processamento (\textit{heap}) do banco. Para contornar isso, o tamanho do lote foi tornado adaptativo ao número de colunas de cada perfil, mantendo aproximadamente constante o volume de valores por transação. Essa decisão é retomada na Seção~\ref{sec:decisoes-arquitetura}.
 
 \section{Ferramentas Utilizadas}
 \label{sec:ferramentas}
 
-Esta seção apresenta as principais ferramentas empregadas em cada etapa da metodologia e justifica brevemente as escolhas realizadas.
+Esta seção reúne as principais ferramentas empregadas na implementação da metodologia, organizadas conforme seu papel no pipeline.
+
+\subsection*{Bancos de dados}
+
+O \textbf{PostgreSQL} \citep{postgresql:page} atuou como fonte de dados: é o SGBDOR onde reside a base de produção do CulturaEduca.cc. Sobre ele, a extensão \textbf{PostGIS} \citep{postgis:page} fornece os tipos e as funções geoespaciais – notadamente \texttt{ST\_Contains} – que viabilizam o cruzamento entre a localização dos equipamentos e os polígonos dos setores censitários na etapa de extração. O \textbf{Neo4j} \citep{neo4j:page} é o SGBDG de destino, no qual o grafo de propriedades foi construído e sobre o qual as consultas em Cypher são executadas.
+
+\subsection*{Linguagem e bibliotecas}
+
+O pipeline de ETL foi implementado em \textbf{Python} \citep{python:page}, escolhido pela maturidade de suas bibliotecas de acesso a dados e pela legibilidade, que favorece a reprodutibilidade do trabalho. A conexão com as duas bases foi feita por meio de duas bibliotecas: o \textbf{psycopg} \citep{psycopg:page}, adaptador que permite executar as consultas SQL de extração no PostgreSQL, e o \textbf{driver oficial do Neo4j para Python} \citep{neo4j:python-driver}, que envia os comandos Cypher de carga ao grafo por meio do protocolo Bolt. As credenciais e os parâmetros de execução – como o recorte geográfico – são mantidos em arquivos de configuração externos ao código, separando a lógica do pipeline dos dados sensíveis de conexão.
+
+\subsection*{Ambiente de desenvolvimento e inspeção}
+
+Durante o desenvolvimento, o \textbf{Neo4j Desktop} foi utilizado para administrar a instância local do banco em grafos e para inspecionar o resultado das cargas por meio de sua interface de consulta. A validação das consultas e a conferência da integridade do grafo – contagem de nós por rótulo, verificação de nós isolados e limpeza da base entre cargas – foram apoiadas por \textit{scripts} auxiliares desenvolvidos para este trabalho, descritos junto ao código no repositório.
 
 \section{Decisões de Arquitetura}
 \label{sec:decisoes-arquitetura}
 
-Ao longo do desenvolvimento, algumas decisões de arquitetura tiveram impacto direto no escopo e na viabilidade técnica da solução. Esta seção discute as escolhas mais relevantes, incluindo a seleção do Neo4j como SGBDG, o nível de granularidade adotado para os nós e os \textit{trade-offs} entre desnormalização e manutenibilidade do grafo.
+Ao longo do desenvolvimento, algumas escolhas de modelagem e implementação envolveram compromissos (\textit{trade-offs}) entre desempenho, tamanho da base e clareza do modelo. Esta seção reúne as decisões mais relevantes e explicita o raciocínio por trás de cada uma.
 
-\section{Considerações Finais do Capítulo}
-\label{sec:metodologia-consideracoes}
+\subsection{Escolha do Neo4j como SGBDG}
 
-Este capítulo apresentou a metodologia completa adotada para transformar a base de dados relacional do CulturaEduca.cc em um grafo de propriedades no Neo4j. As decisões de modelagem, o pipeline de ETL e as escolhas de ferramentas e arquitetura aqui descritas estabelecem a infraestrutura sobre a qual os experimentos e a análise de desempenho serão conduzidos. O próximo capítulo [NOME DO PRÓXIMO CAPÍTULO] apresenta [DESCRIÇÃO DO QUE VEM A SEGUIR].
+A adoção do Neo4j como sistema gerenciador de banco de dados em grafos foi discutida em detalhe na fundamentação teórica (Seção~\ref{cap:bd-grafo}). Em resumo, além de suas características técnicas – a adjacência livre de índice e a linguagem de consulta declarativa Cypher –, pesou o fato de o Neo4j ser um dos SGBDGs de código aberto mais adotados e maduros da atualidade \citep{dbengines:graph-ranking}, o que se traduz em documentação abundante, ferramental consolidado e ampla presença de exemplos – fatores relevantes tanto para a reprodutibilidade do trabalho quanto para a etapa de tradução automática de linguagem natural em Cypher.
+
+\subsection{Perfis censitários ancorados apenas no setor}
+\label{subsec:decisao-perfis-setor}
+
+Os perfis censitários foram associados exclusivamente aos nós de \texttt{SetorCensitario}, e não aos demais níveis territoriais. Essa decisão nasce de um compromisso entre desempenho e tamanho da base. Poder-se-ia replicar os agregados também nos níveis superiores – distrito, município e assim por diante –, de modo que uma consulta sobre, por exemplo, a população de um município lesse o valor diretamente de um perfil pré-agregado, sem percorrer todos os seus setores. Isso favoreceria o tempo de resposta dessas consultas.
+
+Optou-se, contudo, por não fazê-lo: replicar os perfis em todos os níveis multiplicaria o volume de dados e introduziria redundância, já que os valores dos níveis superiores são deriváveis da agregação dos setores que os compõem. Como o setor censitário é a menor unidade de agregação do Censo e todo indicador dos níveis superiores pode ser obtido somando-se os setores correspondentes por meio da hierarquia \texttt{[:PARTE\_DE]}, a informação permanece acessível sem duplicação. Privilegiou-se, assim, uma base mais enxuta e livre de redundância, ao custo de exigir agregação em tempo de consulta para os recortes territoriais mais amplos.
+
+\subsection{Perfis como nós separados do setor}
+\label{subsec:decisao-perfis-separados}
+
+Uma segunda decisão diz respeito a manter os perfis censitários como nós distintos, ligados ao setor pela aresta \texttt{[:TEM\_PERFIL]}, em vez de embutir todas as suas variáveis como propriedades do próprio nó \texttt{SetorCensitario}. Os agregados do Censo somam centenas de variáveis; concentrá-las todas em um único nó tornaria o \texttt{SetorCensitario} extremamente ``largo'' e pesado, penalizando qualquer operação que o manipulasse, mesmo quando nenhuma variável de perfil fosse necessária.
+
+A separação por nós de perfil traz duas vantagens. A primeira é de desempenho e organização: cada nó permanece com um número administrável de propriedades, e as variáveis ficam agrupadas por tema (alfabetização, demografia, parentesco, raça/cor e domicílios). A segunda, e particularmente relevante para os objetivos deste trabalho, é que esse agrupamento temático oferece um esquema mais legível para a tradução automática de linguagem natural em Cypher: ao mapear uma pergunta sobre alfabetização, o sistema pode direcionar-se ao nó \texttt{PerfilAlfabetizacao}, em vez de buscar entre centenas de propriedades misturadas em um único nó. A exceção são os dados de domicílios, que, por seu volume, foram distribuídos em três nós de perfil (\texttt{PerfilDomiciliosParte1}, \texttt{Parte2} e \texttt{Parte3}), acompanhando a própria organização em que são disponibilizados pela fonte.
+
+\subsection{Granularidade da hierarquia territorial}
+\label{subsec:decisao-hierarquia}
+
+A hierarquia territorial foi modelada com todos os níveis intermediários disponíveis na malha do IBGE – unidade federativa, município, distrito, subdistrito e bairro –, e não apenas os extremos (município e setor). Preservar essa granularidade permite que as consultas sejam formuladas no nível de agregação mais adequado a cada pergunta e mantém o modelo fiel à organização territorial oficial.
+
+Dois níveis, porém, exigiram tratamento distinto. O distrito e o subdistrito estão presentes em todos os setores da base – uma verificação sobre o conjunto de dados confirmou que nenhum setor carece desses códigos –, de modo que compõem a espinha dorsal fixa da hierarquia. O bairro, ao contrário, é um nível \textbf{condicional}: nem todo município o define. Nos testes iniciais com o recorte de três municípios, por exemplo, São Paulo e Campinas não possuíam bairros mapeados, enquanto São Bernardo do Campo os possuía. Para acomodar essa variação, a carga do grafo trata o bairro de forma opcional: quando presente, o setor conecta-se ao bairro, que por sua vez se liga ao subdistrito; quando ausente, o setor conecta-se diretamente ao subdistrito. Essa flexibilidade evita a criação de nós de bairro vazios ou artificiais e é o motivo pelo qual as consultas percorrem a hierarquia entre distrito e setor com um número variável de saltos.
+
+\subsection{Carga em lotes de tamanho adaptativo}
+\label{subsec:decisao-batch}
+
+Por fim, a estratégia de carga dos perfis precisou lidar com uma restrição prática de memória, já mencionada na Subseção~\ref{subsec:carga-neo4j}. A carga é feita em lotes, cada um constituindo uma transação; o consumo de memória de uma transação cresce com o produto entre o número de nós do lote e o número de propriedades de cada nó. Para os perfis com centenas de variáveis, lotes grandes esgotavam a memória de processamento (\textit{heap}) do Neo4j, interrompendo a carga.
+
+A solução adotada foi tornar o tamanho do lote \textbf{adaptativo}: em vez de um valor fixo, ele é calculado para cada perfil de modo a manter aproximadamente constante o número total de valores enviados por transação – perfis com mais colunas usam lotes menores, e vice-versa. Essa abordagem permitiu concluir a carga mesmo nos recortes mais volumosos sem exigir a reconfiguração da memória do servidor, embora o ajuste desse parâmetro permaneça disponível como alternativa para cargas de escala ainda maior.
