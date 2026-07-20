@@ -76,6 +76,15 @@ Nesse cenário, o \textbf{Neo4j} destaca-se como o SGBDG nativo de código abert
 
 Para interagir com essa estrutura, o Neo4j introduziu a \textbf{Cypher}, uma linguagem de consulta declarativa altamente expressiva e otimizada para grafos \citep{neo4j:cypher-manual}. Inspirada na sintaxe do SQL para cláusulas estruturais (como \texttt{MATCH}, \texttt{WHERE} e \texttt{RETURN}), a Cypher utiliza uma abordagem visual baseada em arte ASCII para mapear padrões de redes. O uso de parênteses para representar nós \texttt{(e:Escola)} e setas interligadas por colchetes para representar relacionamento, como em \verb|-[:LOCALIZADO_EM]->|, simplifica a construção de consultas multicamadas complexas. Operações que exigiriam dezenas de linhas de códigos SQL repletos de \textit{joins} aninhados podem ser expressas em Cypher de forma concisa e legível.
 
+\subsection{Suporte a Dados Geoespaciais}
+\label{subsec:suporte-espacial}
+
+Como o domínio deste trabalho é essencialmente territorial, o suporte a dados geoespaciais de cada sistema merece atenção particular. Nesse aspecto, os dois modelos partem de pontos de maturidade bastante distintos.
+
+O PostgreSQL, por meio da extensão \textbf{PostGIS}, oferece uma implementação madura e abrangente do padrão \textit{Simple Features} do Open Geospatial Consortium (OGC) \citep{postgis:page}. A extensão dá suporte a tipos geométricos complexos – pontos, linhas, polígonos e multipolígonos – e a um conjunto extenso de operações topológicas e métricas, como \texttt{ST\_Contains}, \texttt{ST\_Intersects}, \texttt{ST\_Touches}, \texttt{ST\_Distance} e \texttt{ST\_Area}, todas aceleradas por índices espaciais do tipo GiST. É essa suíte que sustenta, na plataforma de origem, o cruzamento espacial entre equipamentos e setores censitários.
+
+O Neo4j, por sua vez, oferece suporte espacial \textbf{nativo restrito ao tipo \texttt{Point}} \citep{neo4j:cypher-manual}. A linguagem Cypher dispõe de funções como \texttt{point.distance}, que calcula a distância geodésica em metros entre dois pontos, e \texttt{point.withinBBox}, que testa a inclusão de um ponto em uma caixa delimitadora, ambas apoiáveis por um índice espacial de pontos. Não há, contudo, suporte nativo a geometrias de área: operações sobre polígonos e multipolígonos – continência, interseção, adjacência e cálculo de área – não fazem parte do núcleo do produto. Tais operações só estão disponíveis por meio de uma biblioteca de extensão, o \textbf{Neo4j Spatial}, mantida como projeto comunitário no \textit{Neo4j Labs} e não como componente oficial do servidor \citep{neo4j:spatial}. Essa diferença de maturidade entre os dois ecossistemas – suíte topológica completa e integrada no PostGIS \textit{versus} suporte nativo apenas a pontos no Neo4j – é retomada na metodologia (Seção~\ref{subsec:limitacao-espacial}), onde se discutem suas implicações práticas para o escopo das consultas.
+
 \section{LLMs e abordagem Multi Agente}
 \label{cap:llm-ma}
 
