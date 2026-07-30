@@ -10,15 +10,15 @@ Concebida a nova arquitetura de dados em grafo (Capítulo~\ref{cap:metodologia})
 \section{Propósito e princípios de projeto}
 \label{sec:consultas-proposito}
 
-O conjunto de consultas tem um duplo propósito neste trabalho, e ambos guiaram o seu projeto. O primeiro é servir de \textbf{carga de trabalho para o benchmark} comparativo entre o modelo relacional (PostgreSQL/PostGIS) e o modelo de grafos (Neo4j): cada consulta é expressa em SQL e em Cypher, e os tempos de execução das duas versões são confrontados nos experimentos de desempenho. O segundo é constituir um \textbf{insumo para a interface de tradução de linguagem natural para Cypher}: cada consulta acompanha um enunciado em linguagem natural, de modo que o trio \textit{pergunta em linguagem natural, consulta SQL, consulta Cypher} funciona tanto como exemplo quanto como caso de teste para o mapeamento.
+O conjunto de consultas tem um duplo propósito neste trabalho, e ambos guiaram o seu projeto. O primeiro é servir de carga de trabalho para o benchmark comparativo entre o modelo relacional (PostgreSQL/PostGIS) e o modelo de grafos (Neo4j): cada consulta é expressa em SQL e em Cypher, e os tempos de execução das duas versões são confrontados nos experimentos de desempenho. O segundo é constituir um insumo para a interface de tradução de linguagem natural para Cypher: cada consulta acompanha um enunciado em linguagem natural, de modo que o trio pergunta em linguagem natural, consulta SQL, consulta Cypher funciona tanto como exemplo quanto como caso de teste para o mapeamento.
 
 Esse duplo uso impôs alguns princípios de projeto. As consultas precisavam ser, ao mesmo tempo, realistas – refletir perguntas que um gestor público de fato faria sobre o território – e tecnicamente diversas – exercitar diferentes operações e diferentes profundidades da estrutura do grafo, para que a comparação entre os dois modelos não se restringisse a um único tipo de acesso aos dados. A partir dessas duas exigências, foram adotadas quatro dimensões de variação, que estruturam todo o conjunto:
 
 \begin{itemize}
-    \item \textbf{eixo temático}: a área de política pública a que a consulta se refere (educação, saúde ou o cruzamento entre as duas);
-    \item \textbf{nível de agregação territorial}: a granularidade do território sobre a qual a consulta responde, do município ao setor censitário;
-    \item \textbf{tipo de operação}: a natureza da operação de banco de dados predominante na consulta (filtragem, agregação, ausência de vínculo, travessia entre entidades ou cálculo de proximidade);
-    \item \textbf{diversidade de variáveis e de fontes}: quais variáveis socioeconômicas do Censo são mobilizadas e quantas das três fontes de dados a consulta integra.
+    \item \textbf{Eixo temático}: a área de política pública a que a consulta se refere (educação, saúde ou o cruzamento entre as duas);
+    \item \textbf{Nível de agregação territorial}: a granularidade do território sobre a qual a consulta responde, do município ao setor censitário;
+    \item \textbf{Tipo de operação}: a natureza da operação de banco de dados predominante na consulta (filtragem, agregação, ausência de vínculo, travessia entre entidades ou cálculo de proximidade);
+    \item \textbf{Diversidade de variáveis e de fontes}: quais variáveis socioeconômicas do Censo são mobilizadas e quantas das três fontes de dados a consulta integra.
 \end{itemize}
 
 As seções seguintes detalham cada uma dessas dimensões.
@@ -77,8 +77,8 @@ A dimensão mais importante para o benchmark é o \textbf{tipo de operação} de
     \toprule
     \textbf{Operação} & \textbf{Descrição} & \textbf{Nº} \\
     \midrule
-    Filtro & seleção e listagem por atributos & 21 \\
-    Agregação & \texttt{SUM}, \texttt{COUNT}, \texttt{AVG} ou estatística por território & 21 \\
+    Filtro & seleção e listagem por atributos & 12 \\
+    Agregação & \texttt{SUM}, \texttt{COUNT}, \texttt{AVG} ou estatística por território & 30 \\
     Anti-junção & ausência ou vazio de cobertura (\textit{ex.:} setor sem equipamento) & 8 \\
     Multi-salto & travessia lateral, autorrelação ou cruzamento educação~$\times$~saúde & 10 \\
     Espacial & distância, raio ou vizinho mais próximo & 6 \\
@@ -97,7 +97,7 @@ O mapeamento entre cada consulta e a sua classe de operação foi registrado em 
 
 Para que o conjunto fosse realista, e não um exercício meramente sintético, cada consulta foi formulada a partir de uma pergunta plausível de planejamento público, ancorada em temas de políticas setoriais – acesso à educação infantil, cobertura de educação de jovens e adultos, presença de educação especial inclusiva, oferta de urgência e de vigilância em saúde, entre outros. Essa ancoragem cumpre dois papéis. Do ponto de vista do benchmark, garante que a carga de trabalho reproduza padrões de acesso aos dados semelhantes aos de um uso real da plataforma. Do ponto de vista da interface de linguagem natural, faz com que os enunciados se aproximem da forma como um gestor de fato formularia a pergunta, o que torna os exemplos mais úteis para o mapeamento.
 
-Procurei ainda variar a estrutura lógica das perguntas – além de contagens e proporções simples, o conjunto inclui razões entre indicadores, comparações de disparidade entre subunidades de um mesmo território, condições compostas de vulnerabilidade e perguntas de vazio (ausência de cobertura) –, de modo a cobrir diferentes formas de raciocínio analítico sobre o mesmo território.
+Procuramos ainda variar a estrutura lógica das perguntas – além de contagens e proporções simples, o conjunto inclui razões entre indicadores, comparações de disparidade entre subunidades de um mesmo território, condições compostas de vulnerabilidade e perguntas de vazio (ausência de cobertura) –, de modo a cobrir diferentes formas de raciocínio analítico sobre o mesmo território.
 
 \section{Estrutura dos artefatos e classificação}
 \label{sec:consultas-artefatos}

@@ -364,6 +364,42 @@
   note         = {Define os Bairros como divisões internas aos municípios legalmente instituídas pelo Poder Municipal, representadas por agregação de setores censitários},
 }
 
+@online{postgresql:explain,
+  author       = {{The PostgreSQL Global Development Group}},
+  title        = {{PostgreSQL} Documentation: \texttt{EXPLAIN}},
+  year         = {2026},
+  url          = {https://www.postgresql.org/docs/current/sql-explain.html},
+  urldate      = {2026-07-21},
+  note         = {Referência do comando \texttt{EXPLAIN}; descreve as opções \texttt{ANALYZE} (tempo real de execução e número de linhas por nó), \texttt{BUFFERS} (blocos servidos pelo cache -- \textit{shared hit} -- e lidos -- \textit{shared read}) e \texttt{TIMING}, além do sobrecusto de instrumentação do \texttt{ANALYZE}},
+}
+
+@online{postgresql:using-explain,
+  author       = {{The PostgreSQL Global Development Group}},
+  title        = {{PostgreSQL} Documentation: Using \texttt{EXPLAIN}},
+  year         = {2026},
+  url          = {https://www.postgresql.org/docs/current/using-explain.html},
+  urldate      = {2026-07-21},
+  note         = {Explica as estatísticas adicionais reportadas por \texttt{EXPLAIN ANALYZE} para nós de ordenação e \textit{hash}, incluindo o método de ordenação (em memória ou em disco) e a memória de trabalho utilizada},
+}
+
+@online{neo4j:execution-plans,
+  author       = {{Neo4j, Inc.}},
+  title        = {Cypher Manual: Execution plans},
+  year         = {2026},
+  url          = {https://neo4j.com/docs/cypher-manual/current/planning-and-tuning/execution-plans/},
+  urldate      = {2026-07-21},
+  note         = {Descreve o comando \texttt{PROFILE} e as métricas por operador: \emph{db hits} (operações de acesso de baixo nível ao armazenamento), \emph{page cache hits/misses} (dados servidos da memória vs. lidos do disco) e a memória de pico por operador e da consulta},
+}
+
+@online{neo4j:bolt-messaging,
+  author       = {{Neo4j, Inc.}},
+  title        = {Bolt Protocol: Messaging},
+  year         = {2026},
+  url          = {https://neo4j.com/docs/bolt/current/bolt/message/},
+  urldate      = {2026-07-21},
+  note         = {Especifica os metadados de resposta \texttt{t\_first} e \texttt{t\_last} (em ms), tempos internos do servidor até o primeiro registro ficar disponível e até o último ser consumido, expostos pelo \textit{driver} como \texttt{result\_available\_after} e \texttt{result\_consumed\_after}},
+}
+
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%% TEMPLATE P/ SITE %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%

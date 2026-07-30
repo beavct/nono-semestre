@@ -1,0 +1,68 @@
+%!TeX root=../tese.tex
+%("dica" para o editor de texto: este arquivo é parte de um documento maior)
+% para saber mais: https://tex.stackexchange.com/q/78101
+
+\chapter{Resultados}
+\label{cap:resultados}
+
+\section{Ambiente de experimentação}
+\label{sec:amb-de-experimentacao}
+
+Todos os experimentos foram executados em uma única máquina, com os dois SGBDs instalados localmente e carregados a partir do mesmo recorte de dados.
+
+\subsection{Hardware e sistema operacional}
+\label{subsec:hardware}
+
+% TODO: preencher com as especificações da máquina utilizada.
+% uname -a
+% lscpu
+Os experimentos foram conduzidos em \textbf{[modelo/processador]}, com \textbf{[quantidade]} de memória RAM e armazenamento em \textbf{[tipo de disco]}, sob o sistema operacional \textbf{[Manjaro Linux KDE/versão]}. Nenhuma outra carga de trabalho significativa foi executada durante as medições, de modo a reduzir a interferência de processos concorrentes.
+
+\subsection{Sistemas gerenciadores de banco de dados}
+\label{subsec:sgbds}
+
+A comparação envolve dois SGBDs: o PostgreSQL~\textbf{[versão]}, com a extensão espacial PostGIS~\textbf{[versão]}, representando o modelo relacional; e o Neo4j~\textbf{[versão]}, representando o modelo orientado a grafos. Ambos foram utilizados com a configuração padrão de instalação, sem ajustes finos de parâmetros de desempenho (como tamanho de \textit{cache} ou de memória de trabalho), para que a comparação reflita o comportamento de cada sistema tal como entregue, e não uma otimização específica para esta carga de trabalho.\footnote{A única exceção foi o aumento da memória de processamento (\textit{heap}) do Neo4j, necessário para viabilizar a carga completa dos dados, conforme descrito no Capítulo~\ref{cap:metodologia}.}
+
+Os \textit{scripts} de medição comunicam-se com os bancos por meio dos respectivos conectores oficiais para Python -- o \textit{driver} Bolt, no caso do Neo4j, e o adaptador \texttt{psycopg2}, no caso do PostgreSQL. Como discutido na Seção~\ref{subsec:metricas}, esses conectores servem apenas para enviar as consultas e disparar a coleta; as métricas de desempenho são obtidas internamente de cada banco, sem depender do custo de transporte pela biblioteca cliente.
+
+\subsection{Isolamento das medições}
+\label{subsec:isolamento}
+
+Cada consulta é executada repetidamente, e a primeira execução de cada uma é tratada como aquecimento (\textit{warm-up}): ela popula os \textit{caches} do sistema e é descartada da análise, que considera apenas as execuções seguintes, com o \textit{cache} já aquecido. Optou-se por não avaliar o cenário de \textit{cache} frio (\textit{cold start}) porque uma medição fria fidedigna exigiria reiniciar os dois SGBDs -- e limpar o \textit{cache} do sistema operacional -- antes de cada consulta. Como muitas consultas compartilham as mesmas tabelas e nós, sem esse reinício apenas a primeira consulta de toda a bateria seria genuinamente fria; as demais já encontrariam em \textit{cache} os dados carregados pelas anteriores. A análise, portanto, restringe-se ao regime de \textit{cache} quente, que é também o mais representativo de um sistema em uso contínuo.
+
+\subsection{Coleta e automação}
+\label{subsec:automacao}
+
+A execução do \textit{benchmark} é inteiramente automatizada por \textit{scripts}. Para cada banco, um \textit{script} percorre o conjunto de consultas, executa cada uma o número definido de vezes, extrai as métricas do plano de execução (Seção~\ref{subsec:metricas}) e grava os resultados de cada execução em um arquivo \texttt{CSV}, incluindo o eixo temático, o tipo de operação, o número da repetição e a marcação de aquecimento. Um terceiro \textit{script} consolida esses arquivos e gera os gráficos comparativos apresentados na seção seguinte. Todo o código do \textit{benchmark} está disponível no repositório do trabalho.
+
+
+\section{Performance do PostgreSQL e Neo4j}
+\label{sec:performance-postgresql-neo4j}
+
+\subsection{Métricas analisadas}
+\label{subsec:metricas}
+
+A comparação de desempenho entre os dois sistemas concentra-se em duas métricas: a \textbf{latência} de execução de cada consulta e a \textbf{memória de trabalho} que ela consome. As duas foram escolhidas por serem reportadas internamente pelos dois SGBDs e por terem a mesma unidade em ambos, o que permite uma comparação direta -- ao contrário de outras métricas de instrumentação, discutidas ao final desta subseção, que não são diretamente comparáveis.
+
+As métricas são extraídas do \textbf{próprio plano de execução reportado por cada banco}, e não medidas do lado da aplicação nem do sistema operacional. No PostgreSQL, isso é feito com o comando \texttt{EXPLAIN (ANALYZE, BUFFERS)}, que executa a consulta e anexa as estatísticas reais de execução ao plano \citep{postgresql:explain}. No Neo4j, o equivalente é a cláusula \texttt{PROFILE}, que executa a consulta e reporta as medições reais de cada operador do plano \citep{neo4j:execution-plans}. Essa escolha torna a comparação mais justa, pois exclui o custo de rede e de serialização entre cliente e servidor, que dependeria das bibliotecas de conexão de cada linguagem e não do desempenho do banco em si.
+
+\subsubsection{Latência}
+
+A latência é o tempo interno gasto pelo servidor para executar a consulta. No PostgreSQL, corresponde ao campo \texttt{Execution Time} reportado pelo \texttt{EXPLAIN ANALYZE}, que mede o tempo de execução propriamente dito, sem incluir a fase de planejamento \citep{postgresql:explain}. No Neo4j, a latência é obtida do protocolo Bolt, somando os metadados \texttt{t\_first} (tempo até o primeiro registro do resultado ficar disponível) e \texttt{t\_last} (tempo até o último registro ser consumido) -- expostos pelo \textit{driver} oficial como \texttt{result\_available\_after} e \texttt{result\_consumed\_after} \citep{neo4j:bolt-messaging}.
+
+\subsubsection{Memória de trabalho}
+
+A memória de trabalho é a quantidade de memória que a consulta precisou alocar para operações como ordenações e agregações. Ela é lida do plano de execução, e não do processo do servidor: como o PostgreSQL é multiprocesso e compartilha a área de \textit{buffers} entre as conexões, e o Neo4j executa sobre uma única máquina virtual Java, o consumo de memória do processo não corresponderia ao trabalho de uma consulta isolada. No PostgreSQL, somam-se os picos de memória dos nós de ordenação (\texttt{Sort Space Used}, quando a ordenação ocorre em memória) e dos nós de \textit{hash} e de agregação (\texttt{Peak Memory Usage}) \citep{postgresql:using-explain}. No Neo4j, utiliza-se o \texttt{GlobalMemory} reportado pelo \texttt{PROFILE}, que representa a memória de pico de toda a consulta \citep{neo4j:execution-plans}. Os valores dos dois bancos são convertidos para uma mesma unidade (\textit{kilobytes}), tornando-os comparáveis.
+
+\subsubsection{Leitura dos gráficos de caixa}
+
+Os resultados de latência e de memória são apresentados por meio de \textit{boxplots} (gráficos de caixa), que resumem a distribuição das medições de uma consulta ao longo de suas repetições. Em cada caixa, a linha central marca a \textbf{mediana}; um marcador triangular indica a \textbf{média}; os limites inferior e superior da caixa correspondem ao primeiro e ao terceiro quartis (isto é, os 50\% centrais das medições); e as hastes verticais (\textit{whiskers}) indicam a faixa dos valores não discrepantes. A altura da caixa comunica, portanto, a \textbf{estabilidade} da consulta: uma caixa achatada indica tempos de resposta previsíveis entre execuções, enquanto uma caixa alongada revela maior variação. Em cada gráfico, as consultas aparecem lado a lado, com uma caixa para o PostgreSQL e outra para o Neo4j, permitindo a comparação direta entre os dois sistemas.
+
+\subsubsection{Métricas de instrumentação não comparadas}
+
+Além da latência e da memória, tanto o \texttt{EXPLAIN (ANALYZE, BUFFERS)} quanto o \texttt{PROFILE} reportam estatísticas de acesso a dados -- no PostgreSQL, os blocos servidos pela memória (\textit{shared hit}) e lidos do disco (\textit{shared read}) \citep{postgresql:explain}; no Neo4j, os \textit{db hits} (operações de acesso de baixo nível) e os acertos e faltas no \textit{page cache} \citep{neo4j:execution-plans}. Essas medidas foram registradas, mas deixadas de fora da análise comparativa por duas razões. Primeiro, elas contam unidades distintas em cada banco (blocos no PostgreSQL, páginas de \textit{page cache} e operações no Neo4j), sem equivalência direta que justifique compará-las lado a lado. Segundo, as estatísticas de cache dependem do estado do \textit{cache} no momento da execução, cuja neutralização exigiria reiniciar os sistemas entre as consultas -- fora do escopo deste trabalho, como se discute na Subseção~\ref{subsec:isolamento}.
+
+\section{LLM/ Multi-Agente}
+\label{sec:llm-multiagente-resultados}
+
+Escrever quanto tiver os resultados
