@@ -61,6 +61,36 @@ Os resultados de latência e de memória são apresentados por meio de \textit{b
 
 Além da latência e da memória, tanto o \texttt{EXPLAIN (ANALYZE, BUFFERS)} quanto o \texttt{PROFILE} reportam estatísticas de acesso a dados -- no PostgreSQL, os blocos servidos pela memória (\textit{shared hit}) e lidos do disco (\textit{shared read}) \citep{postgresql:explain}; no Neo4j, os \textit{db hits} (operações de acesso de baixo nível) e os acertos e faltas no \textit{page cache} \citep{neo4j:execution-plans}. Essas medidas foram registradas, mas deixadas de fora da análise comparativa por duas razões. Primeiro, elas contam unidades distintas em cada banco (blocos no PostgreSQL, páginas de \textit{page cache} e operações no Neo4j), sem equivalência direta que justifique compará-las lado a lado. Segundo, as estatísticas de cache dependem do estado do \textit{cache} no momento da execução, cuja neutralização exigiria reiniciar os sistemas entre as consultas -- fora do escopo deste trabalho, como se discute na Subseção~\ref{subsec:isolamento}.
 
+\subsection{Resultado Geral}
+\label{subsec:performance-geral}
+
+oii
+
+\subsection{Resultado para Agregação}
+\label{subsec:performance-agregacao}
+
+oii
+
+\subsection{Resultado para Anti-Join}
+\label{subsec:performance-antijoin}
+
+oii
+
+\subsection{Resultado para Filtro}
+\label{subsec:performance-filtro}
+
+oii
+
+\subsection{Resultado para Multi-Salto}
+\label{subsec:performance-multisalto}
+
+oii
+
+\subsection{Resultado para Espacial}
+\label{subsec:performance-espacial}
+
+oii
+
 \section{LLM/ Multi-Agente}
 \label{sec:llm-multiagente-resultados}
 
