@@ -53,9 +53,15 @@ A latência é o tempo interno gasto pelo servidor para executar a consulta. No 
 
 A memória de trabalho é a quantidade de memória que a consulta precisou alocar para operações como ordenações e agregações. Ela é lida do plano de execução, e não do processo do servidor: como o PostgreSQL é multiprocesso e compartilha a área de \textit{buffers} entre as conexões, e o Neo4j executa sobre uma única máquina virtual Java, o consumo de memória do processo não corresponderia ao trabalho de uma consulta isolada. No PostgreSQL, somam-se os picos de memória dos nós de ordenação (\texttt{Sort Space Used}, quando a ordenação ocorre em memória) e dos nós de \textit{hash} e de agregação (\texttt{Peak Memory Usage}) \citep{postgresql:using-explain}. No Neo4j, utiliza-se o \texttt{GlobalMemory} reportado pelo \texttt{PROFILE}, que representa a memória de pico de toda a consulta \citep{neo4j:execution-plans}. Os valores dos dois bancos são convertidos para uma mesma unidade (\textit{kilobytes}), tornando-os comparáveis.
 
-\subsubsection{Leitura dos gráficos de caixa}
+\subsubsection{Leitura dos gráficos}
 
-Os resultados de latência e de memória são apresentados por meio de \textit{boxplots} (gráficos de caixa), que resumem a distribuição das medições de uma consulta ao longo de suas repetições. Em cada caixa, a linha central marca a mediana; um marcador triangular indica a média; os limites inferior e superior da caixa correspondem ao primeiro e ao terceiro quartis (isto é, os 50\% centrais das medições); e as hastes verticais (\textit{whiskers}) indicam a faixa dos valores não discrepantes. A altura da caixa comunica, portanto, a estabilidade da consulta: uma caixa achatada indica tempos de resposta previsíveis entre execuções, enquanto uma caixa alongada revela maior variação. Em cada gráfico, as consultas aparecem lado a lado, com uma caixa para o PostgreSQL e outra para o Neo4j, permitindo a comparação direta entre os dois sistemas.
+As duas métricas são apresentadas com representações diferentes, escolhidas conforme a sua variação entre repetições.
+
+A \textbf{latência} é apresentada por meio de \textit{boxplots} (gráficos de caixa), que resumem a distribuição das medições de uma consulta ao longo de suas repetições. Em cada caixa, a linha central marca a mediana; um marcador triangular indica a média; os limites inferior e superior da caixa correspondem ao primeiro e ao terceiro quartis; e as hastes verticais (\textit{whiskers}) indicam a faixa dos valores não discrepantes. A altura da caixa comunica, portanto, a estabilidade da consulta: uma caixa achatada indica tempos de resposta previsíveis entre execuções, enquanto uma caixa alongada revela maior variação.
+
+A \textbf{memória de trabalho}, por outro lado, é apresentada como um gráfico de linhas com marcadores, e não como \textit{boxplot}. Isso porque essa métrica é praticamente determinística: a mesma consulta aloca essencialmente a mesma memória a cada execução, de modo que uma caixa se reduziria a um traço e não acrescentaria informação. Cada marcador representa a mediana da consulta, e a linha apenas liga as consultas de um mesmo grupo para facilitar a leitura.
+
+Em ambos os tipos de gráfico, as consultas aparecem lado a lado, com o PostgreSQL e o Neo4j distinguidos por cor (e, no gráfico de memória, também por forma do marcador), permitindo a comparação direta entre os dois sistemas. O eixo vertical usa escala logarítmica, pois os tempos e as alocações de memória cobrem várias ordens de grandeza.
 
 \subsubsection{Métricas de instrumentação não comparadas}
 
@@ -64,33 +70,168 @@ Além da latência e da memória, tanto o \texttt{EXPLAIN (ANALYZE, BUFFERS)} qu
 \subsection{Resultado Geral}
 \label{subsec:performance-geral}
 
-oii
+\begin{figure}[!h]
+    \centering
+    \begin{subfigure}{0.48\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{graficos/boxplot_latencia_por_operacao.pdf}
+        \caption{Latência por tipo de operação.}
+        \label{fig:geral-latencia}
+    \end{subfigure}\hfill
+    \begin{subfigure}{0.48\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{graficos/boxplot_memoria_por_operacao.pdf}
+        \caption{Memória de trabalho por tipo de operação.}
+        \label{fig:geral-memoria}
+    \end{subfigure}
+    \caption{Distribuição de latência e de memória de trabalho por tipo de operação, comparando PostgreSQL e Neo4j.\label{fig:geral}}
+\end{figure}
 
+oiiiiii
+
+\FloatBarrier
 \subsection{Resultado para Agregação}
 \label{subsec:performance-agregacao}
 
-oii
+\begin{figure}[!h]
+    \centering
+    \begin{subfigure}{0.48\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{graficos/grupo_latencia_agregacao_p1.pdf}
+        \caption{Parte 1.}
+    \end{subfigure}\hfill
+    \begin{subfigure}{0.48\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{graficos/grupo_latencia_agregacao_p2.pdf}
+        \caption{Parte 2.}
+    \end{subfigure}
 
+    \vspace{1em}
+    \begin{subfigure}{0.48\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{graficos/grupo_latencia_agregacao_p3.pdf}
+        \caption{Parte 3.}
+    \end{subfigure}
+    \caption{Latência por consulta no grupo de agregação, PostgreSQL vs.\ Neo4j.\label{fig:lat-agregacao}}
+\end{figure}
+
+\begin{figure}[!h]
+    \centering
+    \begin{subfigure}{0.48\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{graficos/grupo_memoria_agregacao_p1.pdf}
+        \caption{Parte 1.}
+    \end{subfigure}\hfill
+    \begin{subfigure}{0.48\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{graficos/grupo_memoria_agregacao_p2.pdf}
+        \caption{Parte 2.}
+    \end{subfigure}
+
+    \vspace{1em}
+    \begin{subfigure}{0.48\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{graficos/grupo_memoria_agregacao_p3.pdf}
+        \caption{Parte 3.}
+    \end{subfigure}
+    \caption{Memória de trabalho por consulta no grupo de agregação, PostgreSQL vs.\ Neo4j.\label{fig:mem-agregacao}}
+\end{figure}
+
+oiiiiii
+
+\FloatBarrier
 \subsection{Resultado para Anti-Join}
 \label{subsec:performance-antijoin}
 
-oii
+\begin{figure}[!h]
+    \centering
+    \includegraphics[width=0.8\textwidth]{graficos/grupo_latencia_anti_join.pdf}
+    \caption{Latência por consulta no grupo de anti-junção, PostgreSQL vs.\ Neo4j.\label{fig:lat-antijoin}}
+\end{figure}
 
+\begin{figure}[!h]
+    \centering
+    \includegraphics[width=0.8\textwidth]{graficos/grupo_memoria_anti_join.pdf}
+    \caption{Memória de trabalho por consulta no grupo de anti-junção, PostgreSQL vs.\ Neo4j.\label{fig:mem-antijoin}}
+\end{figure}
+
+oiiiiii
+
+\FloatBarrier
 \subsection{Resultado para Filtro}
 \label{subsec:performance-filtro}
 
-oii
+\begin{figure}[!h]
+    \centering
+    \includegraphics[width=0.8\textwidth]{graficos/grupo_latencia_filtro.pdf}
+    \caption{Latência por consulta no grupo de filtro, PostgreSQL vs.\ Neo4j.\label{fig:lat-filtro}}
+\end{figure}
 
+\begin{figure}[!h]
+    \centering
+    \includegraphics[width=0.8\textwidth]{graficos/grupo_memoria_filtro.pdf}
+    \caption{Memória de trabalho por consulta no grupo de filtro, PostgreSQL vs.\ Neo4j.\label{fig:mem-filtro}}
+\end{figure}
+
+oiiiiii
+
+\FloatBarrier
 \subsection{Resultado para Multi-Salto}
 \label{subsec:performance-multisalto}
 
-oii
+\begin{figure}[!h]
+    \centering
+    \begin{subfigure}{0.62\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{graficos/grupo_latencia_multi_hop.pdf}
+        \caption{Demais consultas do grupo.}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}{0.36\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{graficos/grupo_latencia_multi_hop_outliers.pdf}
+        \caption{Consulta em destaque.}
+    \end{subfigure}
+    \caption{Latência por consulta no grupo de multi-salto, PostgreSQL vs.\ Neo4j.\label{fig:lat-multisalto}}
+\end{figure}
 
+\begin{figure}[!h]
+    \centering
+    \includegraphics[width=0.8\textwidth]{graficos/grupo_memoria_multi_hop.pdf}
+    \caption{Memória de trabalho por consulta no grupo de multi-salto, PostgreSQL vs.\ Neo4j.\label{fig:mem-multisalto}}
+\end{figure}
+
+oiiiiii
+
+\FloatBarrier
 \subsection{Resultado para Espacial}
 \label{subsec:performance-espacial}
 
-oii
+\begin{figure}[!h]
+    \centering
+    \begin{subfigure}{0.62\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{graficos/grupo_latencia_espacial.pdf}
+        \caption{Demais consultas do grupo.}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}{0.36\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{graficos/grupo_latencia_espacial_outliers.pdf}
+        \caption{Consulta em destaque.}
+    \end{subfigure}
+    \caption{Latência por consulta no grupo espacial, PostgreSQL vs.\ Neo4j.\label{fig:lat-espacial}}
+\end{figure}
 
+\begin{figure}[!h]
+    \centering
+    \includegraphics[width=0.8\textwidth]{graficos/grupo_memoria_espacial.pdf}
+    \caption{Memória de trabalho por consulta no grupo espacial, PostgreSQL vs.\ Neo4j.\label{fig:mem-espacial}}
+\end{figure}
+
+oiiiiii
+
+\FloatBarrier
 \section{LLM/ Multi-Agente}
 \label{sec:llm-multiagente-resultados}
 
