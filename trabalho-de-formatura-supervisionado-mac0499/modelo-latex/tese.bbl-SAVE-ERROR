@@ -773,7 +773,7 @@
       \verb https://neo4j.com/docs/cypher-manual/current/planning-and-tuning/execution-plans/
       \endverb
     \endentry
-    \entry{neo4j:spatial-values}{online}{}{}
+    \entry{neo4j:spatial-functions}{online}{}{}
       \name{author}{1}{}{%
         {{un=0,uniquepart=base,hash=2c62f21ebf40e60bcbdb27fa929899f6}{%
            family={{Neo4j, Inc.}},
@@ -795,6 +795,44 @@
       \field{extradatescope}{labelyear}
       \field{labeldatesource}{}
       \field{extraalpha}{3}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{note}{Documentação da função \texttt{point.distance()}; para pontos geográficos (WGS-84) a distância é geodésica, calculada pela fórmula de \emph{haversine} sobre uma aproximação esférica da Terra}
+      \field{title}{Cypher Manual: Spatial functions}
+      \field{urlday}{15}
+      \field{urlmonth}{8}
+      \field{urlyear}{2026}
+      \field{year}{2026}
+      \field{urldateera}{ce}
+      \verb{urlraw}
+      \verb https://neo4j.com/docs/cypher-manual/current/functions/spatial/
+      \endverb
+      \verb{url}
+      \verb https://neo4j.com/docs/cypher-manual/current/functions/spatial/
+      \endverb
+    \endentry
+    \entry{neo4j:spatial-values}{online}{}{}
+      \name{author}{1}{}{%
+        {{un=0,uniquepart=base,hash=2c62f21ebf40e60bcbdb27fa929899f6}{%
+           family={{Neo4j, Inc.}},
+           familyi={N\bibinitperiod}}}%
+      }
+      \strng{namehash}{2c62f21ebf40e60bcbdb27fa929899f6}
+      \strng{fullhash}{2c62f21ebf40e60bcbdb27fa929899f6}
+      \strng{fullhashraw}{2c62f21ebf40e60bcbdb27fa929899f6}
+      \strng{bibnamehash}{2c62f21ebf40e60bcbdb27fa929899f6}
+      \strng{authorbibnamehash}{2c62f21ebf40e60bcbdb27fa929899f6}
+      \strng{authornamehash}{2c62f21ebf40e60bcbdb27fa929899f6}
+      \strng{authorfullhash}{2c62f21ebf40e60bcbdb27fa929899f6}
+      \strng{authorfullhashraw}{2c62f21ebf40e60bcbdb27fa929899f6}
+      \field{extraname}{6}
+      \field{labelalpha}{Neo26}
+      \field{sortinit}{N}
+      \field{sortinithash}{22369a73d5f88983a108b63f07f37084}
+      \field{extradate}{4}
+      \field{extradatescope}{labelyear}
+      \field{labeldatesource}{}
+      \field{extraalpha}{4}
       \field{labelnamesource}{author}
       \field{labeltitlesource}{title}
       \field{note}{Documentação dos tipos espaciais do Cypher; descreve o uso de \emph{space filling curves} sobre uma B+Tree generalizada nos índices \textit{point}}
@@ -825,14 +863,14 @@
       \strng{authornamehash}{2c62f21ebf40e60bcbdb27fa929899f6}
       \strng{authorfullhash}{2c62f21ebf40e60bcbdb27fa929899f6}
       \strng{authorfullhashraw}{2c62f21ebf40e60bcbdb27fa929899f6}
-      \field{extraname}{6}
+      \field{extraname}{7}
       \field{labelalpha}{Neo26}
       \field{sortinit}{N}
       \field{sortinithash}{22369a73d5f88983a108b63f07f37084}
-      \field{extradate}{4}
+      \field{extradate}{5}
       \field{extradatescope}{labelyear}
       \field{labeldatesource}{}
-      \field{extraalpha}{4}
+      \field{extraalpha}{5}
       \field{labelnamesource}{author}
       \field{labeltitlesource}{title}
       \field{note}{Página principal do sistema gerenciador de banco de dados em grafos Neo4j}
@@ -849,6 +887,44 @@
       \verb https://neo4j.com/
       \endverb
     \endentry
+    \entry{neo4j:gc-tuning}{online}{}{}
+      \name{author}{1}{}{%
+        {{un=0,uniquepart=base,hash=2c62f21ebf40e60bcbdb27fa929899f6}{%
+           family={{Neo4j, Inc.}},
+           familyi={N\bibinitperiod}}}%
+      }
+      \strng{namehash}{2c62f21ebf40e60bcbdb27fa929899f6}
+      \strng{fullhash}{2c62f21ebf40e60bcbdb27fa929899f6}
+      \strng{fullhashraw}{2c62f21ebf40e60bcbdb27fa929899f6}
+      \strng{bibnamehash}{2c62f21ebf40e60bcbdb27fa929899f6}
+      \strng{authorbibnamehash}{2c62f21ebf40e60bcbdb27fa929899f6}
+      \strng{authornamehash}{2c62f21ebf40e60bcbdb27fa929899f6}
+      \strng{authorfullhash}{2c62f21ebf40e60bcbdb27fa929899f6}
+      \strng{authorfullhashraw}{2c62f21ebf40e60bcbdb27fa929899f6}
+      \field{extraname}{8}
+      \field{labelalpha}{Neo26}
+      \field{sortinit}{N}
+      \field{sortinithash}{22369a73d5f88983a108b63f07f37084}
+      \field{extradate}{6}
+      \field{extradatescope}{labelyear}
+      \field{labeldatesource}{}
+      \field{extraalpha}{6}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{note}{Documenta que as pausas de coleta de lixo da JVM interrompem todas as \textit{threads} do processo e podem degradar substancialmente o desempenho do Neo4j}
+      \field{title}{Operations Manual: Tuning of the garbage collector}
+      \field{urlday}{18}
+      \field{urlmonth}{8}
+      \field{urlyear}{2026}
+      \field{year}{2026}
+      \field{urldateera}{ce}
+      \verb{urlraw}
+      \verb https://neo4j.com/docs/operations-manual/current/performance/gc-tuning/
+      \endverb
+      \verb{url}
+      \verb https://neo4j.com/docs/operations-manual/current/performance/gc-tuning/
+      \endverb
+    \endentry
     \entry{neo4j:python-driver}{online}{}{}
       \name{author}{1}{}{%
         {{un=0,uniquepart=base,hash=2c62f21ebf40e60bcbdb27fa929899f6}{%
@@ -863,14 +939,14 @@
       \strng{authornamehash}{2c62f21ebf40e60bcbdb27fa929899f6}
       \strng{authorfullhash}{2c62f21ebf40e60bcbdb27fa929899f6}
       \strng{authorfullhashraw}{2c62f21ebf40e60bcbdb27fa929899f6}
-      \field{extraname}{7}
+      \field{extraname}{9}
       \field{labelalpha}{Neo26}
       \field{sortinit}{N}
       \field{sortinithash}{22369a73d5f88983a108b63f07f37084}
-      \field{extradate}{5}
+      \field{extradate}{7}
       \field{extradatescope}{labelyear}
       \field{labeldatesource}{}
-      \field{extraalpha}{5}
+      \field{extraalpha}{7}
       \field{labelnamesource}{author}
       \field{labeltitlesource}{title}
       \field{note}{Driver oficial para conexão de aplicações Python ao Neo4j via protocolo Bolt}
@@ -901,11 +977,14 @@
       \strng{authornamehash}{691faf2bb20421975a56b0a89180ddc2}
       \strng{authorfullhash}{691faf2bb20421975a56b0a89180ddc2}
       \strng{authorfullhashraw}{691faf2bb20421975a56b0a89180ddc2}
+      \field{extraname}{1}
       \field{labelalpha}{Pos26}
       \field{sortinit}{P}
       \field{sortinithash}{ff3bcf24f47321b42cb156c2cc8a8422}
+      \field{extradate}{1}
       \field{extradatescope}{labelyear}
       \field{labeldatesource}{}
+      \field{extraalpha}{1}
       \field{labelnamesource}{author}
       \field{labeltitlesource}{title}
       \field{note}{Extensão espacial do PostgreSQL para armazenamento e consulta de dados geográficos}
@@ -920,6 +999,44 @@
       \endverb
       \verb{url}
       \verb https://postgis.net/
+      \endverb
+    \endentry
+    \entry{postgis:st-distance}{online}{}{}
+      \name{author}{1}{}{%
+        {{un=0,uniquepart=base,hash=691faf2bb20421975a56b0a89180ddc2}{%
+           family={{PostGIS Project Steering Committee}},
+           familyi={P\bibinitperiod}}}%
+      }
+      \strng{namehash}{691faf2bb20421975a56b0a89180ddc2}
+      \strng{fullhash}{691faf2bb20421975a56b0a89180ddc2}
+      \strng{fullhashraw}{691faf2bb20421975a56b0a89180ddc2}
+      \strng{bibnamehash}{691faf2bb20421975a56b0a89180ddc2}
+      \strng{authorbibnamehash}{691faf2bb20421975a56b0a89180ddc2}
+      \strng{authornamehash}{691faf2bb20421975a56b0a89180ddc2}
+      \strng{authorfullhash}{691faf2bb20421975a56b0a89180ddc2}
+      \strng{authorfullhashraw}{691faf2bb20421975a56b0a89180ddc2}
+      \field{extraname}{2}
+      \field{labelalpha}{Pos26}
+      \field{sortinit}{P}
+      \field{sortinithash}{ff3bcf24f47321b42cb156c2cc8a8422}
+      \field{extradate}{2}
+      \field{extradatescope}{labelyear}
+      \field{labeldatesource}{}
+      \field{extraalpha}{2}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{note}{Para o tipo \texttt{geography}, retorna a distância geodésica mínima em metros calculada sobre o esferoide (elipsoide) definido pelo SRID; o parâmetro \texttt{use\_spheroid} alterna entre o cálculo esferoidal (\texttt{true}) e o esférico (\texttt{false})}
+      \field{title}{{PostGIS} Manual: {ST\_Distance}}
+      \field{urlday}{15}
+      \field{urlmonth}{8}
+      \field{urlyear}{2026}
+      \field{year}{2026}
+      \field{urldateera}{ce}
+      \verb{urlraw}
+      \verb https://postgis.net/docs/ST_Distance.html
+      \endverb
+      \verb{url}
+      \verb https://postgis.net/docs/ST_Distance.html
       \endverb
     \endentry
     \entry{psycopg:page}{online}{}{}

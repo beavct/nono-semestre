@@ -418,6 +418,33 @@
   note         = {Documentação dos tipos espaciais do Cypher; descreve o uso de \emph{space filling curves} sobre uma B+Tree generalizada nos índices \textit{point}},
 }
 
+@online{neo4j:spatial-functions,
+  author       = {{Neo4j, Inc.}},
+  title        = {Cypher Manual: Spatial functions},
+  year         = {2026},
+  url          = {https://neo4j.com/docs/cypher-manual/current/functions/spatial/},
+  urldate      = {2026-08-15},
+  note         = {Documentação da função \texttt{point.distance()}; para pontos geográficos (WGS-84) a distância é geodésica, calculada pela fórmula de \emph{haversine} sobre uma aproximação esférica da Terra},
+}
+
+@online{postgis:st-distance,
+  author       = {{PostGIS Project Steering Committee}},
+  title        = {{PostGIS} Manual: {ST\_Distance}},
+  year         = {2026},
+  url          = {https://postgis.net/docs/ST_Distance.html},
+  urldate      = {2026-08-15},
+  note         = {Para o tipo \texttt{geography}, retorna a distância geodésica mínima em metros calculada sobre o esferoide (elipsoide) definido pelo SRID; o parâmetro \texttt{use\_spheroid} alterna entre o cálculo esferoidal (\texttt{true}) e o esférico (\texttt{false})},
+}
+
+@online{neo4j:gc-tuning,
+  author       = {{Neo4j, Inc.}},
+  title        = {Operations Manual: Tuning of the garbage collector},
+  year         = {2026},
+  url          = {https://neo4j.com/docs/operations-manual/current/performance/gc-tuning/},
+  urldate      = {2026-08-18},
+  note         = {Documenta que as pausas de coleta de lixo da JVM interrompem todas as \textit{threads} do processo e podem degradar substancialmente o desempenho do Neo4j},
+}
+
 @online{ibge:bairros,
   author       = {{Instituto Brasileiro de Geografia e Estatística}},
   title        = {Quadro Geográfico de Referência para Produção, Análise e Disseminação de Estatísticas: Bairros},
