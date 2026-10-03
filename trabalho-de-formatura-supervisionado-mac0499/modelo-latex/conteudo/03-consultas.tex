@@ -112,6 +112,112 @@ Cada consulta existe em três formatos, organizados em diretórios paralelos por
 
 Manter os três formatos em arquivos separados, e a classificação por operação em um arquivo de configuração à parte, faz com que cada informação resida em um único lugar: o enunciado, a consulta SQL e a consulta Cypher não se repetem, e o mapa de operações pode ser alterado sem tocar nas consultas. Essa organização também é o que viabiliza a automação, tanto do benchmark quanto da validação descrita a seguir.
 
-\section{Classificação das perguntas LLM}
+\section{Classificação por nível de dificuldade}
+\label{sec:consultas-dificuldade}
 
-* Escrever como foi feita a classificação das perguntas para os testes do modelo (tema, dificuldade, etc).
+Além do tipo de operação, que orienta o benchmark de desempenho, cada consulta recebeu um \textbf{nível de dificuldade}, usado na avaliação da interface em linguagem natural. A ideia vem dos benchmarks de \textit{text-to-SQL}, que costumam relatar a taxa de acerto dos modelos separadamente por nível, já que o desempenho cai à medida que as consultas ficam mais complexas \citep{fonseca2026text2sqlpt}. O critério mais difundido é o do Spider \citep{yu2018spider}, que conta os componentes de cada consulta SQL em três grupos -- as cláusulas e junções, as subconsultas e um grupo de ``outros'', como o uso de mais de uma agregação ou de mais de uma condição -- e associa faixas dessas contagens a quatro níveis, de fácil a extra-difícil.
+
+Aplicado diretamente às consultas Cypher deste trabalho, esse critério classifica todas as 66 como extra-difíceis. O Spider foi construído com perguntas bem mais simples, como contar os registros de uma tabela que satisfazem uma condição, e uma consulta analítica típica do benchmark, que agrupa por território, ordena o resultado e cruza duas entidades, já ultrapassa o seu limite. Por isso, manteve-se a estrutura dos três grupos, mas a contagem e as faixas foram adaptadas ao conjunto de consultas e à linguagem Cypher.
+
+O princípio da adaptação é não contar o que toda consulta do conjunto tem. Localizar os dados no território, percorrendo a hierarquia até o município, agrupar o resultado por unidade territorial e ordená-lo são passos comuns a quase todas as consultas, assim como devolver o município junto do nível pedido, convenção descrita na Subseção~\ref{subsec:consultas-niveis}. Esses elementos, portanto, não distinguem uma consulta da outra e deixam de ser contados. O que passa a contar como junção é o cruzamento entre tipos de dado -- escolas, equipamentos de saúde e cada um dos perfis censitários --, inclusive quando a mesma entidade aparece em dois papéis, como na consulta que, para cada escola de Ensino Médio, conta as escolas de Ensino Fundamental do mesmo distrito. Dois perfis censitários diferentes também contam como cruzamento, pois, embora descrevam o mesmo setor, são para o modelo de linguagem nós distintos, cujas propriedades precisam ser localizadas separadamente no esquema.
+
+Os demais ajustes decorrem da própria linguagem Cypher. Alguns componentes que o Spider reconhece no SQL aparecem no Cypher sob outra forma, como o filtro aplicado ao resultado de uma agregação, equivalente ao \texttt{HAVING}, e as etapas encadeadas por \texttt{WITH}, equivalentes às subconsultas na cláusula \texttt{FROM}, e foram contados como os seus equivalentes. Também se evitou contar duas vezes um mesmo elemento, o que aconteceria com a anti-junção, que é ao mesmo tempo uma subconsulta e uma condição do filtro. A Tabela~\ref{tab:consultas-componentes} reúne os componentes considerados em cada grupo. Por fim, toda consulta direta, que acessa um único tipo de dado em um único padrão, sem etapas, subconsultas nem filtro sobre agregação, é considerada fácil, por equivaler, no grafo, a uma consulta sobre uma única tabela.
+
+\begin{table}[htb]
+  \centering
+  \caption{Componentes contados em cada grupo, na adaptação dos critérios do Spider.\label{tab:consultas-componentes}}
+  \small
+  \begin{tabular}{lll}
+    \toprule
+    \textbf{Grupo} & \textbf{Componente} & \textbf{Exemplo} \\
+    \midrule
+    1 -- cláusulas & filtro & \texttt{WHERE e.qt\_tur\_med > 0} \\
+    \phantom{1 -- }e junções & limite de resultados & \texttt{LIMIT 20} \\
+     & disjunção & \texttt{... OR ...} \\
+     & busca por texto & \texttt{CONTAINS} \\
+     & filtro sobre agregação & \texttt{WITH d, count(e) AS n WHERE n > 5} \\
+     & filtro dentro de agregação & \texttt{count(CASE WHEN ... THEN e END)} \\
+     & cruzamento entre tipos de dado & \texttt{(:Escola)} e \texttt{(:PerfilDemografia)} \\
+    \midrule
+    2 -- subconsultas & subconsulta & \texttt{NOT EXISTS \{ ... \}}, \texttt{CALL \{ ... \}} \\
+     & padrão usado como condição & \texttt{NOT (s)<-[:LOCALIZADA\_EM]-()} \\
+    \midrule
+    3 -- outros & mais de uma agregação & \texttt{sum(...)} e \texttt{count(...)} \\
+     & mais de uma condição & \texttt{a > 0 AND b > 50} \\
+     & etapa encadeada & \texttt{WITH ...} seguido de \texttt{MATCH ...} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+As faixas seguem a lógica do Spider, em que a dificuldade cresce com o número de componentes e uma subconsulta pesa mais do que uma cláusula, mas com limites ajustados ao conjunto de consultas. A Tabela~\ref{tab:consultas-dificuldade} apresenta esses limites, uma caracterização típica de cada nível e a distribuição resultante. A Tabela~\ref{tab:consultas-exemplos-dificuldade} traz um exemplo de cada nível.
+
+\begin{table}[htb]
+  \centering
+  \caption{Critérios e distribuição das 66 consultas por nível de dificuldade.\label{tab:consultas-dificuldade}}
+  \small
+  \begin{tabular}{l>{\raggedright\arraybackslash}p{5.2cm}>{\raggedright\arraybackslash}p{5.2cm}c}
+    \toprule
+    \textbf{Nível} & \textbf{Critério} & \textbf{Caracterização típica} & \textbf{Nº} \\
+    \midrule
+    Fácil & consulta direta, ou no máximo um componente do grupo 1 & filtro ou contagem sobre um único tipo de dado & 5 \\
+    Média & os demais casos & cruzamento de dois tipos de dado, com filtro ou contagem por território & 22 \\
+    Difícil & uma subconsulta, quatro ou mais componentes nos grupos 1 e 3, ou três do grupo 3 & duas etapas, filtro sobre agregação ou anti-junção simples & 28 \\
+    Extra & duas subconsultas, uma subconsulta com mais dois componentes, ou sete ou mais nos grupos 1 e 3 & anti-junção composta ou cruzamento de escola, saúde e Censo em etapas & 11 \\
+    \midrule
+    \textbf{Total} & & & \textbf{66} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{table}[htb]
+  \centering
+  \caption{Exemplos de consultas por nível de dificuldade. Os componentes que elevam o nível estão destacados. Nas consultas, as colunas devolvidas foram abreviadas e a ordenação foi omitida.\label{tab:consultas-exemplos-dificuldade}}
+  \footnotesize
+  \begin{tabular}{l>{\raggedright\arraybackslash}p{3.4cm}l}
+    \toprule
+    \textbf{Nível} & \textbf{Pergunta} & \textbf{Cypher} \\
+    \midrule
+    Fácil & Quantas escolas possuem quadra de esportes, seja coberta ou descoberta, em cada município? &
+    \begin{tabular}[t]{@{}l@{}}
+      \texttt{MATCH (m:Municipio)<-[:PARTE\_DE]-(d:Distrito)} \\
+      \texttt{\quad <-[:PARTE\_DE*1..3]-(s:SetorCensitario)} \\
+      \texttt{\quad <-[:LOCALIZADA\_EM]-(e:Escola)} \\
+      \texttt{WHERE e.in\_quadra\_esportes = true} \\
+      \texttt{RETURN m.nm\_mun, count(e)}
+    \end{tabular} \\
+    \midrule
+    Média & Quais escolas de Ensino Fundamental estão em setores onde mais de 50 moradores residem em domicílios improvisados? &
+    \begin{tabular}[t]{@{}l@{}}
+      \texttt{MATCH (m:Municipio)<-[:PARTE\_DE]-(d:Distrito)} \\
+      \texttt{\quad <-[:PARTE\_DE*1..3]-(s:SetorCensitario)} \\
+      \texttt{\quad \destaque{-[:TEM\_PERFIL]->(p:PerfilDomiciliosParte1)}} \\
+      \texttt{MATCH (s)<-[:LOCALIZADA\_EM]-(e:Escola)} \\
+      \texttt{WHERE e.qt\_tur\_fund > 0} \\
+      \texttt{\quad \destaque{AND p.v00006 > 50}} \\
+      \texttt{RETURN m.nm\_mun, d.nm\_dist, e.nm\_aparelho, p.v00006}
+    \end{tabular} \\
+    \midrule
+    Difícil & Quais setores com mais de 1.000 moradores não possuem nenhum estabelecimento de saúde, configurando um vazio sanitário? &
+    \begin{tabular}[t]{@{}l@{}}
+      \texttt{MATCH (m:Municipio)<-[:PARTE\_DE]-(d:Distrito)} \\
+      \texttt{\quad <-[:PARTE\_DE*1..3]-(s:SetorCensitario)} \\
+      \texttt{WHERE s.v0001 > 1000} \\
+      \texttt{\quad AND \destaque{NOT (s)<-[:LOCALIZADA\_EM]-(:EquipamentoSaude)}} \\
+      \texttt{RETURN m.nm\_mun, d.nm\_dist, s.cd\_setor, s.v0001}
+    \end{tabular} \\
+    \midrule
+    Extra & Quais setores com alta vulnerabilidade habitacional, ou seja, com pelo menos 100 moradores de domicílios improvisados, não possuem nenhum equipamento público, nem escola nem unidade de saúde? &
+    \begin{tabular}[t]{@{}l@{}}
+      \texttt{MATCH (m:Municipio)<-[:PARTE\_DE]-(d:Distrito)} \\
+      \texttt{\quad <-[:PARTE\_DE*1..3]-(s:SetorCensitario)} \\
+      \texttt{\quad -[:TEM\_PERFIL]->(c:PerfilDomiciliosParte1)} \\
+      \texttt{WHERE c.v00006 > 100} \\
+      \texttt{\quad AND \destaque{NOT (s)<-[:LOCALIZADA\_EM]-(:Escola)}} \\
+      \texttt{\quad AND \destaque{NOT (s)<-[:LOCALIZADA\_EM]-(:EquipamentoSaude)}} \\
+      \texttt{RETURN m.nm\_mun, d.nm\_dist, s.cd\_setor, c.v00006}
+    \end{tabular} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Os níveis acompanham os tipos de operação da Subseção~\ref{subsec:consultas-operacoes}. Os filtros ficam todos entre fácil e média, enquanto as anti-junções, as consultas espaciais e nove das dez consultas de multi-salto ficam entre difícil e extra. No eixo intersetorial, que cruza educação, saúde e Censo, oito das doze consultas são extra-difíceis. A classificação é feita automaticamente, por um \textit{script} que lê a consulta Cypher de referência, e fica registrada em um arquivo próprio, ao lado da classificação por operação. Ela reflete, portanto, a estrutura da consulta de referência, e não diretamente a do enunciado, já que uma mesma pergunta poderia ser respondida por uma consulta escrita de outra forma.

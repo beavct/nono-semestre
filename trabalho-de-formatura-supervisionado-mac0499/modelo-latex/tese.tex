@@ -51,6 +51,10 @@
 % \FloatBarrier: usado no capítulo de Resultados para prender cada figura na sua
 % subseção (as subseções são majoritariamente gráficos, sem texto que as ancore).
 \usepackage{placeins}
+\usepackage[normalem]{ulem} % sublinhado mais grosso, sem mudar o \emph
+\renewcommand{\ULthickness}{1pt}
+% trecho de consulta destacado nos exemplos de dificuldade (Tabela 3.5)
+\newcommand{\destaque}[1]{\textbf{\uline{#1}}}
 
 \sisetup{round-mode=none}
 
