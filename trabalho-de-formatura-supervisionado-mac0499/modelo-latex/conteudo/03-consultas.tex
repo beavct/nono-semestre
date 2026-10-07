@@ -115,13 +115,15 @@ Manter os três formatos em arquivos separados, e a classificação por operaç�
 \section{Classificação por nível de dificuldade}
 \label{sec:consultas-dificuldade}
 
-Além do tipo de operação, que orienta o benchmark de desempenho, cada consulta recebeu um \textbf{nível de dificuldade}, usado na avaliação da interface em linguagem natural. A ideia vem dos benchmarks de \textit{text-to-SQL}, que costumam relatar a taxa de acerto dos modelos separadamente por nível, já que o desempenho cai à medida que as consultas ficam mais complexas \citep{fonseca2026text2sqlpt}. O critério mais difundido é o do Spider \citep{yu2018spider}, que conta os componentes de cada consulta SQL em três grupos -- as cláusulas e junções, as subconsultas e um grupo de ``outros'', como o uso de mais de uma agregação ou de mais de uma condição -- e associa faixas dessas contagens a quatro níveis, de fácil a extra-difícil.
+Além do tipo de operação, que orienta o benchmark de desempenho, % TODO: quando os resultados do LLM estiverem escritos, trocar a referência abaixo pela
+% subseção que apresenta o acerto por nível de dificuldade.
+cada consulta recebeu um \textbf{nível de dificuldade}, usado na avaliação da interface em linguagem natural (Seção~\ref{sec:llm-multiagente-resultados}). A ideia vem dos benchmarks de \textit{text-to-SQL}, que costumam relatar a taxa de acerto dos modelos separadamente por nível, já que o desempenho cai à medida que as consultas ficam mais complexas \citep{fonseca2026text2sqlpt}. O critério mais difundido é o do Spider \citep{yu2018spider}, que conta os componentes de cada consulta SQL em três grupos -- as cláusulas e junções, as subconsultas e um grupo de ``outros'', como o uso de mais de uma agregação ou de mais de uma condição -- e associa faixas dessas contagens a quatro níveis, de fácil a extra-difícil.
 
 Aplicado diretamente às consultas Cypher deste trabalho, esse critério classifica todas as 66 como extra-difíceis. O Spider foi construído com perguntas bem mais simples, como contar os registros de uma tabela que satisfazem uma condição, e uma consulta analítica típica do benchmark, que agrupa por território, ordena o resultado e cruza duas entidades, já ultrapassa o seu limite. Por isso, manteve-se a estrutura dos três grupos, mas a contagem e as faixas foram adaptadas ao conjunto de consultas e à linguagem Cypher.
 
 O princípio da adaptação é não contar o que toda consulta do conjunto tem. Localizar os dados no território, percorrendo a hierarquia até o município, agrupar o resultado por unidade territorial e ordená-lo são passos comuns a quase todas as consultas, assim como devolver o município junto do nível pedido, convenção descrita na Subseção~\ref{subsec:consultas-niveis}. Esses elementos, portanto, não distinguem uma consulta da outra e deixam de ser contados. O que passa a contar como junção é o cruzamento entre tipos de dado -- escolas, equipamentos de saúde e cada um dos perfis censitários --, inclusive quando a mesma entidade aparece em dois papéis, como na consulta que, para cada escola de Ensino Médio, conta as escolas de Ensino Fundamental do mesmo distrito. Dois perfis censitários diferentes também contam como cruzamento, pois, embora descrevam o mesmo setor, são para o modelo de linguagem nós distintos, cujas propriedades precisam ser localizadas separadamente no esquema.
 
-Os demais ajustes decorrem da própria linguagem Cypher. Alguns componentes que o Spider reconhece no SQL aparecem no Cypher sob outra forma, como o filtro aplicado ao resultado de uma agregação, equivalente ao \texttt{HAVING}, e as etapas encadeadas por \texttt{WITH}, equivalentes às subconsultas na cláusula \texttt{FROM}, e foram contados como os seus equivalentes. Também se evitou contar duas vezes um mesmo elemento, o que aconteceria com a anti-junção, que é ao mesmo tempo uma subconsulta e uma condição do filtro. A Tabela~\ref{tab:consultas-componentes} reúne os componentes considerados em cada grupo. Por fim, toda consulta direta, que acessa um único tipo de dado em um único padrão, sem etapas, subconsultas nem filtro sobre agregação, é considerada fácil, por equivaler, no grafo, a uma consulta sobre uma única tabela.
+Os demais ajustes decorrem da própria linguagem Cypher. Alguns componentes que o Spider reconhece no SQL aparecem no Cypher sob outra forma e foram contados como os do SQL. O filtro aplicado ao resultado de uma agregação corresponde ao \texttt{HAVING}, e as etapas encadeadas por \texttt{WITH}, às subconsultas na cláusula \texttt{FROM}. Também se evitou contar duas vezes um mesmo elemento, o que aconteceria com a anti-junção, que é ao mesmo tempo uma subconsulta e uma condição do filtro. A Tabela~\ref{tab:consultas-componentes} reúne os componentes considerados em cada grupo. Por fim, toda consulta direta, que acessa um único tipo de dado em um único padrão, sem etapas, subconsultas nem filtro sobre agregação, é considerada fácil, por equivaler, no grafo, a uma consulta sobre uma única tabela.
 
 \begin{table}[htb]
   \centering
@@ -149,22 +151,31 @@ Os demais ajustes decorrem da própria linguagem Cypher. Alguns componentes que 
   \end{tabular}
 \end{table}
 
-As faixas seguem a lógica do Spider, em que a dificuldade cresce com o número de componentes e uma subconsulta pesa mais do que uma cláusula, mas com limites ajustados ao conjunto de consultas. A Tabela~\ref{tab:consultas-dificuldade} apresenta esses limites, uma caracterização típica de cada nível e a distribuição resultante. A Tabela~\ref{tab:consultas-exemplos-dificuldade} traz um exemplo de cada nível.
+As faixas seguem a lógica do Spider, em que a dificuldade cresce com o número de componentes e uma subconsulta pesa mais do que uma cláusula, mas com limites ajustados ao conjunto de consultas. Cada nível é definido da seguinte forma, contando juntos os componentes de cláusulas e junções e os ``outros''.
+
+\begin{enumerate}
+    \item \textbf{Fácil}: a consulta direta, ou a que tem no máximo um componente de cláusulas e junções e nenhum dos outros grupos.
+    \item \textbf{Média}: sem subconsulta, até três componentes, sendo no máximo dois ``outros''.
+    \item \textbf{Difícil}: uma subconsulta acompanhada de no máximo um outro componente; ou, sem subconsulta, de quatro a seis componentes, ou três ou mais ``outros''.
+    \item \textbf{Extra}: duas ou mais subconsultas; uma subconsulta acompanhada de pelo menos dois outros componentes; ou sete ou mais componentes.
+\end{enumerate}
+
+A Tabela~\ref{tab:consultas-dificuldade} apresenta uma caracterização típica de cada nível e a distribuição resultante, e a Tabela~\ref{tab:consultas-exemplos-dificuldade} traz um exemplo de cada nível.
 
 \begin{table}[htb]
   \centering
-  \caption{Critérios e distribuição das 66 consultas por nível de dificuldade.\label{tab:consultas-dificuldade}}
+  \caption{Distribuição das 66 consultas por nível de dificuldade.\label{tab:consultas-dificuldade}}
   \small
-  \begin{tabular}{l>{\raggedright\arraybackslash}p{5.2cm}>{\raggedright\arraybackslash}p{5.2cm}c}
+  \begin{tabular}{l>{\raggedright\arraybackslash}p{8cm}c}
     \toprule
-    \textbf{Nível} & \textbf{Critério} & \textbf{Caracterização típica} & \textbf{Nº} \\
+    \textbf{Nível} & \textbf{Caracterização típica} & \textbf{Nº} \\
     \midrule
-    Fácil & consulta direta, ou no máximo um componente do grupo 1 & filtro ou contagem sobre um único tipo de dado & 5 \\
-    Média & os demais casos & cruzamento de dois tipos de dado, com filtro ou contagem por território & 22 \\
-    Difícil & uma subconsulta, quatro ou mais componentes nos grupos 1 e 3, ou três do grupo 3 & duas etapas, filtro sobre agregação ou anti-junção simples & 28 \\
-    Extra & duas subconsultas, uma subconsulta com mais dois componentes, ou sete ou mais nos grupos 1 e 3 & anti-junção composta ou cruzamento de escola, saúde e Censo em etapas & 11 \\
+    Fácil & filtro ou contagem sobre um único tipo de dado & 5 \\
+    Média & cruzamento de dois tipos de dado, com filtro ou contagem por território & 22 \\
+    Difícil & duas etapas, filtro sobre agregação ou anti-junção simples & 28 \\
+    Extra & anti-junção composta ou cruzamento de escola, saúde e Censo em várias etapas & 11 \\
     \midrule
-    \textbf{Total} & & & \textbf{66} \\
+    \textbf{Total} & & \textbf{66} \\
     \bottomrule
   \end{tabular}
 \end{table}
@@ -221,3 +232,6 @@ As faixas seguem a lógica do Spider, em que a dificuldade cresce com o número 
 \end{table}
 
 Os níveis acompanham os tipos de operação da Subseção~\ref{subsec:consultas-operacoes}. Os filtros ficam todos entre fácil e média, enquanto as anti-junções, as consultas espaciais e nove das dez consultas de multi-salto ficam entre difícil e extra. No eixo intersetorial, que cruza educação, saúde e Censo, oito das doze consultas são extra-difíceis. A classificação é feita automaticamente, por um \textit{script} que lê a consulta Cypher de referência, e fica registrada em um arquivo próprio, ao lado da classificação por operação. Ela reflete, portanto, a estrutura da consulta de referência, e não diretamente a do enunciado, já que uma mesma pergunta poderia ser respondida por uma consulta escrita de outra forma.
+
+% RASCUNHO: revisar
+Cabe ainda uma ressalva sobre o alcance dessa classificação. Os limites das faixas e os ajustes descritos acima foram definidos a partir das próprias 66 consultas, de modo que os níveis refletissem o que cada uma exige do modelo de linguagem. Eles não constituem, portanto, uma medida geral de dificuldade para consultas Cypher, e servem para estratificar a avaliação deste trabalho.
