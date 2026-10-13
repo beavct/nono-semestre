@@ -217,7 +217,7 @@ A Tabela~\ref{tab:consultas-dificuldade} apresenta uma caracterização típica 
       \texttt{RETURN m.nm\_mun, d.nm\_dist, s.cd\_setor, s.v0001}
     \end{tabular} \\
     \midrule
-    Extra & Quais setores com alta vulnerabilidade habitacional, ou seja, com pelo menos 100 moradores de domicílios improvisados, não possuem nenhum equipamento público, nem escola nem unidade de saúde? &
+    Extra & Quais setores com alta vulnerabilidade habitacional, ou seja, com mais de 100 moradores de domicílios improvisados, não possuem nenhum equipamento público, nem escola nem unidade de saúde? &
     \begin{tabular}[t]{@{}l@{}}
       \texttt{MATCH (m:Municipio)<-[:PARTE\_DE]-(d:Distrito)} \\
       \texttt{\quad <-[:PARTE\_DE*1..3]-(s:SetorCensitario)} \\
