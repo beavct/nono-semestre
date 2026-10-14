@@ -177,4 +177,96 @@ A segunda classe compreende operações sobre \textbf{polígonos} – adjacênci
 \section{Tradução de Linguagem Natural para Cypher}
 \label{sec:text2cypher}
 
-* Escrever quando eu tiver começado essa parte
+A segunda frente deste trabalho é a interface de consulta em linguagem natural, que traduz perguntas formuladas em português para consultas Cypher executáveis sobre o grafo, a abordagem denominada \textit{Text-to-Cypher}. Em vez de conceber esse tradutor a partir do zero, ele é construído sobre um \textit{workflow} pré-existente, o CyVerACT, descrito a seguir. A adaptação dos modelos à tarefa é feita exclusivamente por contexto, sem ajuste fino (Subseção~\ref{subsec:adaptacao}), e a organização em agentes especializados segue o princípio discutido na Subseção~\ref{subsec:multiagente}. As subseções seguintes descrevem as modificações feitas no \textit{workflow} para adaptá-lo aos dados do CulturaEduca e aos modelos utilizados. Vale ressaltar que os testes feitos para a escolha de modelagem foram realizados com o modelo \textit{multilingual-e5-base}.
+
+\subsection{O \textit{workflow} de referência: CyVerACT}
+\label{subsec:cyveract}
+
+O CyVerACT \citep{androna2026cyveract} é um \textit{workflow} agêntico para a tradução de perguntas em linguagem natural para consultas Cypher. Ele foi proposto para contornar uma limitação da geração em uma única etapa, seja por aprendizado em contexto, seja por ajuste fino, que frequentemente produz consultas inválidas ou inexecutáveis quando o esquema do grafo é complexo ou desconhecido do modelo. Em vez de confiar em uma única resposta, o \textit{workflow} gera uma consulta, verifica-a contra o esquema do grafo e, se houver erros, pede ao modelo que a corrija com base neles, repetindo esse ciclo de avaliação e correção. A implementação usa o LangGraph\footnote{Disponível em \url{https://www.langchain.com/langgraph}.}, uma biblioteca para a construção de agentes baseados em LLMs na qual cada componente é um nó de um grafo dirigido e o estado da execução é passado de um nó para o seguinte.
+
+A verificação é feita pela biblioteca CyVer, dos mesmos autores, que valida uma consulta Cypher contra o esquema de um grafo no Neo4j sem executá-la. Ela é composta por três validadores. O de sintaxe verifica se a consulta é sintaticamente correta, o de esquema confere se os padrões de nós e relações usados existem no grafo e o de propriedades confere se as propriedades acessadas existem nos rótulos correspondentes. Para o CyVerACT, os autores estenderam a biblioteca para que, além de indicar se a consulta é válida, ela devolva os erros encontrados, com o código e a descrição de cada um e, em alguns casos, sugestões de correção, como a direção correta de uma relação escrita ao contrário, e esses erros são repassados ao corretor.
+
+\begin{figure}[htb]
+  \centering
+  \includegraphics[width=\textwidth]{figuras/cyveract_workflow.png}
+  \caption{Fluxo do CyVerACT, com os limites $k$ e $n$ do laço de correção. Figura reproduzida sem alterações de \citet[Fig.~2]{androna2026cyveract}, artigo distribuído sob a licença CC BY 4.0.\label{fig:cyveract}}
+\end{figure}
+
+O \textit{workflow} é organizado em seis componentes principais, mostrados na Figura~\ref{fig:cyveract}. O primeiro, o filtro de esquema (\textit{KG Schema Filtering}), seleciona a parte do esquema relevante para a pergunta, para reduzir o ruído e o tamanho do \textit{prompt}. Ele divide a pergunta em termos e os compara com os rótulos dos nós, os tipos de relação e os caminhos de um salto do grafo, primeiro por igualdade, depois pelo radical das palavras e, por fim, pela similaridade de cosseno entre \textit{embeddings}, considerando relacionados os termos com similaridade igual ou superior a 0,7. Em seguida, o gerador (\textit{Cypher Generator}) recebe as instruções da tarefa, o esquema filtrado e a pergunta, e produz uma consulta sem exemplos resolvidos (\textit{zero-shot}). O avaliador (\textit{CyVer Evaluator}) submete essa consulta aos três validadores do CyVer. Se não houver erros, ela segue para o executor (\textit{Cypher Executor}), que a executa no banco e devolve os registros como resposta. Caso contrário, o corretor (\textit{Cypher Corrector}) recebe as instruções, o esquema, a pergunta, a consulta e os erros apontados, e devolve uma nova consulta, que volta ao avaliador.
+
+O ciclo de avaliação e correção é limitado por dois parâmetros, $k$ e $n$, ambos contados em número de correções. Enquanto houver menos de $k$ correções, cada consulta com erros volta ao corretor, ainda com o esquema filtrado. Se a $k$-ésima correção também falhar, o \textit{workflow} recorre ao recuperador de esquema (\textit{KG Schema Retriever}), que entrega ao gerador o esquema completo do grafo, de modo a recuperar elementos que o filtro possa ter descartado, e o gerador escreve uma nova consulta a partir da pergunta. O ciclo recomeça com esse esquema e admite mais $n - k$ correções. Se a $n$-ésima correção ainda apresentar erros, o \textit{workflow} termina sem resposta (\textit{Unavailable Output}). Os autores usaram $k = 5$ e $n = 10$, os mesmos valores adotados neste trabalho. No pior caso, portanto, uma pergunta consome doze chamadas ao modelo -- duas gerações e dez correções.
+
+O CyVerACT foi avaliado em dois conjuntos públicos de perguntas e consultas Cypher, que somam 2.180 entradas de domínios diversos, com modelos de linguagem fechados e abertos, como o GPT-4o e o Llama~3. Em relação à geração em uma única etapa, os autores relatam ganhos de até 52,7\% na validade das consultas, quanto à sintaxe e à aderência ao esquema, e de 13,5\% em acerto exato \citep{androna2026cyveract}.
+
+A escolha do CyVerACT como base deve-se, em primeiro lugar, ao código aberto\footnote{O CyVerACT e a biblioteca de validação CyVer são distribuídos pelos seus autores sob a licença \textit{Creative Commons Attribution-ShareAlike 4.0} (CC BY-SA 4.0), que autoriza o uso, a redistribuição e a adaptação do material -- inclusive para fins de pesquisa, como neste trabalho --, desde que preservada a atribuição aos autores e mantida a mesma licença nas obras derivadas.}, que permite adaptá-lo. Além disso, o laço de correção depende apenas do contexto fornecido ao modelo, sem ajuste fino, e funciona com modelos abertos executados localmente. Por fim, o desenho em componentes permite trocar ou acrescentar etapas, como as descritas nas próximas subseções, e avaliar o efeito de cada uma por ablação.
+
+As modificações feitas no \textit{workflow} estão resumidas na Tabela~\ref{tab:modificacoes}. A maior parte delas pode ser ligada ou desligada por uma variável de configuração, o que permite avaliar o efeito de cada uma separadamente (Seção~\ref{sec:llm-multiagente-resultados}).
+
+Uma alteração menor, mas necessária para a avaliação, diz respeito ao executor. No código distribuído pelos autores, a chamada ao Neo4j está desativada, e o \textit{workflow} se encerra assim que obtém uma consulta aprovada pelo CyVer. Neste trabalho, a consulta aprovada é executada e um eventual erro de execução é registrado na saída, pois uma consulta válida para o CyVer ainda pode falhar no banco, por divisão por zero ou por exceder o tempo limite. Esse limite foi fixado em 60 segundos, bem acima do tempo das consultas de referência. A mais lenta delas no Neo4j, a de vizinho mais próximo (\texttt{saude/Q26}), leva cerca de 20 segundos, e as demais, menos de um segundo (Seção~\ref{sec:performance-postgresql-neo4j}).
+
+\begin{table}[htb]
+  \centering
+  \caption{Modificações feitas no CyVerACT e as variáveis de configuração que as controlam.\label{tab:modificacoes}}
+  \small
+  \begin{tabular}{llll}
+    \toprule
+    \textbf{Modificação} & \textbf{Subseção} & \textbf{Variável} & \textbf{Padrão} \\
+    \midrule
+    Camada A (propriedades) & \ref{subsec:camada-a} & \texttt{USAR\_RAG} & ligada \\
+    Camada B (valores) & \ref{subsec:camada-b} & \texttt{USAR\_VALUE\_GROUNDING} & desligada \\
+    Hierarquia territorial & \ref{subsec:hierarquia-esquema} & -- & sempre \\
+    Bloqueio de repetição & \ref{subsec:bloqueio-repeticao} & \texttt{BLOQUEAR\_REPETICAO} & ligado \\
+    Memória do corretor & \ref{subsec:bloqueio-repeticao} & \texttt{MAX\_TENTATIVAS\_MEMORIA} & 0 (desligada) \\
+    Execução no banco & \ref{subsec:cyveract} & \texttt{TIMEOUT\_EXECUCAO} & 60 s \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{Camada A: recuperação das propriedades por descrição}
+\label{subsec:camada-a}
+
+\subsubsection{\textit{Schema linking} com variáveis de nomes pouco descritivos}
+\label{subsec:schema-linking-opaco}
+
+
+\subsubsection{Construção do dicionário de propriedades}
+\label{subsec:dicionario-variaveis}
+
+
+
+\subsubsection{Indexação e recuperação}
+\label{subsec:indexacao-recuperacao}
+
+
+\subsubsection{Busca híbrida}
+\label{subsec:busca-hibrida}
+
+
+\subsubsection{Montagem do esquema}
+\label{subsec:montagem-esquema}
+
+
+
+\subsection{Camada B: ancoragem dos valores dos filtros}
+\label{subsec:camada-b}
+
+\subsection{Hierarquia territorial no esquema}
+\label{subsec:hierarquia-esquema}
+
+
+
+\subsection{Bloqueio de consultas repetidas}
+\label{subsec:bloqueio-repeticao}
+
+
+
+\subsection{Escolha dos modelos}
+\label{subsec:escolha-modelos}
+
+\subsubsection{Modelo de \textit{embedding}}
+\label{subsec:escolha-embedding}
+
+
+\subsubsection{Modelos de linguagem}
+\label{subsec:escolha-llm}
+
