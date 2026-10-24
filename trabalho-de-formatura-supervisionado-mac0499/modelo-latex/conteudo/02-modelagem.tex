@@ -10,7 +10,7 @@ Este capítulo descreve a metodologia adotada para conceber e implementar a nova
 \section{Modelagem do Banco de Dados em Grafo}
 \label{sec:modelagem-grafo}
 
-A modelagem do grafo de propriedades partiu da análise do esquema relacional existente no PostgreSQL do CulturaEduca.cc e da identificação de quais entidades e relacionamentos seriam melhor representados como nós e arestas no Neo4j. Nesta seção, descrevo as decisões de modelagem que guiaram esse processo, incluindo a escolha dos rótulos, o direcionamento das arestas e as propriedades armazenadas em cada elemento do grafo.
+A modelagem do grafo de propriedades partiu da análise do esquema relacional existente no PostgreSQL do CulturaEduca.cc e da identificação de quais entidades e relacionamentos seriam melhor representados como nós e arestas no Neo4j. Nesta seção, estão descritas as decisões de modelagem que guiaram esse processo, incluindo a escolha dos rótulos, o direcionamento das arestas e as propriedades armazenadas em cada elemento do grafo.
 
 \subsection{Do Modelo Relacional ao Modelo de Grafos}
 \label{subsec:transicao-modelo}
@@ -25,7 +25,7 @@ Já as relações hierárquicas do território – a cadeia que vai do setor cen
 
 Por fim, o vínculo entre os setores censitários e os dados socioeconômicos do Censo Demográfico do IBGE – os perfis – já era, no modelo relacional, explícito e persistente: cada tabela de agregados armazena diretamente o código do setor (\texttt{cd\_setor}) a que se refere. Diferentemente da relação espacial entre equipamentos e território, que precisava ser calculada, essa associação já estava disponível no próprio dado. No grafo, ela foi materializada por uma aresta \texttt{[:TEM\_PERFIL]}, que parte do nó \texttt{SetorCensitario} em direção a cada nó de perfil que o caracteriza, preservando de forma direta um vínculo que a modelagem relacional já expressava por código.
 
-As subseções seguintes detalham o esquema resultante e as decisões de direcionamento das arestas.
+As seções seguintes detalham o esquema resultante e as decisões de direcionamento das arestas.
 
 \subsection{Esquema do Grafo}
 \label{subsec:esquema-grafo}
@@ -44,7 +44,7 @@ O segundo grupo reúne os \textbf{equipamentos públicos}: \texttt{Escola}, prov
 
 O terceiro grupo é o dos \textbf{perfis censitários}, um conjunto de oito tipos de nó que desmembram os agregados do Censo Demográfico por tema: \texttt{PerfilAlfabetizacao}, \texttt{PerfilDemografia}, \texttt{PerfilParentesco}, \texttt{PerfilRacaCor}, \texttt{PerfilDomiciliosParte1}, \texttt{PerfilDomiciliosParte2}, \texttt{PerfilDomiciliosParte3} e \texttt{PerfilEntornoDomicilios}. Cada perfil agrupa dezenas ou centenas de variáveis do Censo referentes ao seu tema e conecta-se ao setor censitário que descreve. A decisão de manter os perfis como nós separados do setor – em vez de embutir todas as centenas de variáveis como propriedades do próprio \texttt{SetorCensitario} – é discutida na Seção~\ref{sec:decisoes-arquitetura}.
 
-As três arestas que estruturam o grafo são: \texttt{[:PARTE\_DE]}, que encadeia os níveis da hierarquia territorial e liga os setores a ela; \texttt{[:LOCALIZADA\_EM]}, que conecta cada equipamento público ao setor censitário que o contém; e \texttt{[:TEM\_PERFIL]}, que associa um setor censitário aos seus perfis censitários. O direcionamento de cada uma é justificado na Subseção~\ref{subsec:direcao-arestas}.
+As três arestas que estruturam o grafo são: \texttt{[:PARTE\_DE]}, que encadeia os níveis da hierarquia territorial e liga os setores a ela; \texttt{[:LOCALIZADA\_EM]}, que conecta cada equipamento público ao setor censitário que o contém; e \texttt{[:TEM\_PERFIL]}, que associa um setor censitário aos seus perfis censitários. O direcionamento de cada uma é justificado na Seção~\ref{subsec:direcao-arestas}.
 
 \subsection{Direcionamento das Arestas e Decisões de Modelagem}
 \label{subsec:direcao-arestas}
@@ -78,7 +78,7 @@ Optou-se, assim, por manter os índices de nome \textbf{fora do escopo} deste tr
 \section{Processo de Extração, Transformação e Carga (ETL)}
 \label{sec:etl}
 
-O pipeline de \textit{Extração, Transformação e Carga} (ETL) foi responsável por ler os dados do banco relacional de origem, adequá-los ao esquema do grafo e carregá-los no Neo4j. O processo foi implementado em Python e organizado em cinco etapas sequenciais e independentes, cada uma correspondendo a um \textit{script} próprio: (1) a hierarquia territorial; (2) as escolas; (3) os equipamentos de saúde; (4) os perfis censitários; e (5) a criação dos índices. A ordem é significativa, pois as etapas posteriores conectam-se aos nós de setor censitário criados na primeira. As subseções seguintes descrevem as fontes de dados, o tratamento aplicado na extração e a estratégia de carga. O código-fonte completo está disponível no repositório mencionado no início deste capítulo.
+O pipeline de \textit{Extração, Transformação e Carga} (ETL) foi responsável por ler os dados do banco relacional de origem, adequá-los ao esquema do grafo e carregá-los no Neo4j. O processo foi implementado em Python e organizado em cinco etapas sequenciais e independentes, cada uma correspondendo a um \textit{script} próprio: (1) a hierarquia territorial; (2) as escolas; (3) os equipamentos de saúde; (4) os perfis censitários; e (5) a criação dos índices. A ordem é significativa, pois as etapas posteriores conectam-se aos nós de setor censitário criados na primeira. As seções seguintes descrevem as fontes de dados, o tratamento aplicado na extração e a estratégia de carga. O código-fonte completo está disponível no repositório mencionado no início deste capítulo.
 
 \subsection{Fontes de Dados}
 \label{subsec:fontes-dados}
@@ -98,7 +98,7 @@ O recorte geográfico adotado para a validação compreende todos os municípios
 
 A extração foi feita por consultas SQL diretamente sobre o PostgreSQL, restritas ao recorte geográfico em vigor. Duas transformações mereceram atenção especial nessa etapa.
 
-A primeira é a resolução espacial do vínculo entre equipamentos e território. Como discutido na Subseção~\ref{subsec:transicao-modelo}, esse vínculo não existia de forma persistente; ele foi materializado na própria consulta de extração, por meio da função \texttt{ST\_Contains} do PostGIS, que associa cada equipamento ao setor censitário cujo polígono o contém. Assim, o custo do cálculo espacial – amparado pelos índices GiST existentes no banco de origem – é pago uma única vez, durante a extração, e não a cada consulta futura ao grafo.
+A primeira é a resolução espacial do vínculo entre equipamentos e território. Como discutido na Seção~\ref{subsec:transicao-modelo}, esse vínculo não existia de forma persistente; ele foi materializado na própria consulta de extração, por meio da função \texttt{ST\_Contains} do PostGIS, que associa cada equipamento ao setor censitário cujo polígono o contém. Assim, o custo do cálculo espacial – amparado pelos índices GiST existentes no banco de origem – é pago uma única vez, durante a extração, e não a cada consulta futura ao grafo.
 
 A segunda é a adequação de tipos. Os microdados oficiais representam campos booleanos como cadeias ou inteiros (por exemplo, \texttt{'0'} e \texttt{'1'} para indicar a ausência ou a presença de um item de infraestrutura escolar), e valores ausentes aparecem de formas variadas. Na transformação, esses campos foram convertidos para os tipos nativos do Neo4j – inteiros, números de ponto flutuante e booleanos –, de modo que as propriedades dos nós tenham tipagem coerente e as consultas possam usar comparações diretas. As colunas a incorporar em cada tipo de equipamento são declaradas em arquivos de configuração externos ao código, o que permite ajustar o conjunto de atributos importados sem alterar a lógica de carga.
 
@@ -122,7 +122,7 @@ O \textbf{PostgreSQL} \citep{postgresql:page} atuou como fonte de dados: é o SG
 
 \subsection*{Linguagem e bibliotecas}
 
-O pipeline de ETL foi implementado em \textbf{Python} \citep{python:page}, escolhido pela maturidade de suas bibliotecas de acesso a dados e pela legibilidade, que favorece a reprodutibilidade do trabalho. A conexão com as duas bases foi feita por meio de duas bibliotecas: o \textbf{psycopg} \citep{psycopg:page}, adaptador que permite executar as consultas SQL de extração no PostgreSQL, e o \textbf{driver oficial do Neo4j para Python} \citep{neo4j:python-driver}, que envia os comandos Cypher de carga ao grafo por meio do protocolo Bolt. As credenciais e os parâmetros de execução – como o recorte geográfico – são mantidos em arquivos de configuração externos ao código, separando a lógica do pipeline dos dados sensíveis de conexão.
+O pipeline de ETL foi implementado em \textbf{Python} \citep{python:page}, escolhido pela maturidade de suas bibliotecas de acesso a dados e pela legibilidade, que favorece a reprodutibilidade do trabalho. A conexão com as duas bases foi feita por meio de duas bibliotecas: o \textbf{psycopg2} \citep{psycopg:page}, adaptador que permite executar as consultas SQL de extração no PostgreSQL, e o \textbf{driver oficial do Neo4j para Python} \citep{neo4j:python-driver}, que envia os comandos Cypher de carga ao grafo por meio do protocolo Bolt. As credenciais e os parâmetros de execução – como o recorte geográfico – são mantidos em arquivos de configuração externos ao código, separando a lógica do pipeline dos dados sensíveis de conexão.
 
 \subsection*{Ambiente de desenvolvimento e inspeção}
 
@@ -161,7 +161,7 @@ Dois níveis, porém, exigiram tratamento distinto. O distrito e o subdistrito e
 \subsection{Carga em lotes de tamanho adaptativo}
 \label{subsec:decisao-batch}
 
-Por fim, a estratégia de carga dos perfis precisou lidar com uma restrição prática de memória, já mencionada na Subseção~\ref{subsec:carga-neo4j}. A carga é feita em lotes, cada um constituindo uma transação; o consumo de memória de uma transação cresce com o produto entre o número de nós do lote e o número de propriedades de cada nó. Para os perfis com centenas de variáveis, lotes grandes esgotavam a memória de processamento (\textit{heap}) do Neo4j, interrompendo a carga.
+Por fim, a estratégia de carga dos perfis precisou lidar com uma restrição prática de memória, já mencionada na Seção~\ref{subsec:carga-neo4j}. A carga é feita em lotes, cada um constituindo uma transação; o consumo de memória de uma transação cresce com o produto entre o número de nós do lote e o número de propriedades de cada nó. Para os perfis com centenas de variáveis, lotes grandes esgotavam a memória de processamento (\textit{heap}) do Neo4j, interrompendo a carga.
 
 A solução adotada foi tornar o tamanho do lote \textbf{adaptativo}: em vez de um valor fixo, ele é calculado para cada perfil de modo a manter aproximadamente constante o número total de valores enviados por transação – perfis com mais colunas usam lotes menores, e vice-versa. Essa abordagem permitiu concluir a carga mesmo nos recortes mais volumosos sem exigir a reconfiguração da memória do servidor, embora o ajuste desse parâmetro permaneça disponível como alternativa para cargas de escala ainda maior.
 
@@ -198,7 +198,7 @@ O ciclo de avaliação e correção é limitado por dois parâmetros, $k$ e $n$,
 
 O CyVerACT foi avaliado em dois conjuntos públicos de perguntas e consultas Cypher, que somam 2.180 entradas de domínios diversos, com modelos de linguagem fechados e abertos, como o GPT-4o e o Llama~3. Em relação à geração em uma única etapa, os autores relatam ganhos de até 52,7\% na validade das consultas, quanto à sintaxe e à aderência ao esquema, e de 13,5\% em acerto exato \citep{androna2026cyveract}.
 
-A escolha do CyVerACT como base deve-se, em primeiro lugar, ao código aberto\footnote{O CyVerACT e a biblioteca de validação CyVer são distribuídos pelos seus autores sob a licença \textit{Creative Commons Attribution-ShareAlike 4.0} (CC BY-SA 4.0), que autoriza o uso, a redistribuição e a adaptação do material -- inclusive para fins de pesquisa, como neste trabalho --, desde que preservada a atribuição aos autores e mantida a mesma licença nas obras derivadas.}, que permite adaptá-lo. Além disso, o laço de correção depende apenas do contexto fornecido ao modelo, sem ajuste fino, e funciona com modelos abertos executados localmente. Por fim, o desenho em componentes permite trocar ou acrescentar etapas, como as descritas nas próximas subseções, e avaliar o efeito de cada uma por ablação.
+A escolha do CyVerACT como base deve-se, em primeiro lugar, ao código aberto\footnote{O CyVerACT e a biblioteca de validação CyVer são distribuídos pelos seus autores sob a licença \textit{Creative Commons Attribution-ShareAlike 4.0} (CC BY-SA 4.0), que autoriza o uso, a redistribuição e a adaptação do material -- inclusive para fins de pesquisa, como neste trabalho --, desde que preservada a atribuição aos autores e mantida a mesma licença nas obras derivadas.}, que permite adaptá-lo. Além disso, o laço de correção depende apenas do contexto fornecido ao modelo, sem ajuste fino, e funciona com modelos abertos executados localmente. Por fim, o desenho em componentes permite trocar ou acrescentar etapas, como as descritas nas próximas seções, e avaliar o efeito de cada uma por ablação.
 
 As modificações feitas no \textit{workflow} estão resumidas na Tabela~\ref{tab:modificacoes}. A maior parte delas pode ser ligada ou desligada por uma variável de configuração, o que permite avaliar o efeito de cada uma separadamente (Seção~\ref{sec:llm-multiagente-resultados}).
 
