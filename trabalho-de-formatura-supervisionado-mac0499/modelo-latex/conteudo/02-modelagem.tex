@@ -181,7 +181,7 @@ A segunda classe compreende operações sobre \textbf{polígonos} – adjacênci
 \section{Tradução de Linguagem Natural para Cypher}
 \label{sec:text2cypher}
 
-A segunda frente deste trabalho é a interface de consulta em linguagem natural, que traduz perguntas formuladas em português para consultas Cypher executáveis sobre o grafo, a abordagem denominada \textit{Text-to-Cypher}. Em vez de conceber esse tradutor a partir do zero, ele é construído sobre um \textit{workflow} pré-existente, o CyVerACT, descrito a seguir. A adaptação dos modelos à tarefa é feita exclusivamente por contexto, sem ajuste fino (Seção~\ref{subsec:adaptacao}), e a organização em agentes especializados segue o princípio discutido na Seção~\ref{subsec:multiagente}. As seções seguintes descrevem as modificações feitas no \textit{workflow} para adaptá-lo aos dados do CulturaEduca e aos modelos utilizados. Vale ressaltar que os testes feitos para a escolha de modelagem foram realizados com o modelo \textit{multilingual-e5-base}.
+A segunda frente deste trabalho é a interface de consulta em linguagem natural, que traduz perguntas em português para consultas Cypher sobre o grafo (\textit{Text-to-Cypher}). Ela foi construída sobre um \textit{workflow} existente, o CyVerACT, descrito a seguir, com a adaptação dos modelos feita apenas por contexto, sem ajuste fino (Seção~\ref{subsec:adaptacao}), e a organização em agentes especializados discutida na Seção~\ref{subsec:multiagente}. Depois dele, são descritas as modificações feitas para adaptá-lo aos dados do CulturaEduca e aos modelos utilizados.
 
 \subsection{O \textit{workflow} de referência: CyVerACT}
 \label{subsec:cyveract}
@@ -208,6 +208,8 @@ As modificações feitas no \textit{workflow} estão resumidas na Tabela~\ref{ta
 
 Uma alteração menor, mas necessária para a avaliação, diz respeito ao executor. No código distribuído pelos autores, a chamada ao Neo4j está desativada, e o \textit{workflow} se encerra assim que obtém uma consulta aprovada pelo CyVer. Neste trabalho, a consulta aprovada é executada e um eventual erro de execução é registrado na saída, pois uma consulta válida para o CyVer ainda pode falhar no banco, por divisão por zero ou por exceder o tempo limite. Esse limite foi fixado em 60 segundos, bem acima do tempo das consultas de referência. A mais lenta delas no Neo4j, a de vizinho mais próximo (\texttt{saude/Q26}), leva cerca de 20 segundos, e as demais, menos de um segundo (Seção~\ref{sec:performance-postgresql-neo4j}).
 
+Outra alteração pequena trata da forma da resposta. Os dois \textit{prompts} pedem a consulta como texto puro, sem formatação, mas o \texttt{qwen2.5-coder:7b} às vezes a devolve dentro de um bloco de código em Markdown, entre crases. Nesses casos, o CyVer reprova a consulta por erro de sintaxe, e as correções do laço são gastas com a formatação. Em um dos testes, a mesma consulta, sem as crases, passava na validação de sintaxe. Por isso, as respostas do gerador e do corretor passam por uma etapa de pós-processamento, que retira o bloco de código quando ele aparece e mantém o restante da resposta. Cada chamada registra se a limpeza foi usada, o que permite medir, na avaliação, com que frequência cada modelo descumpre o formato pedido.
+
 \begin{table}[htb]
   \centering
   \caption{Modificações feitas no CyVerACT e as variáveis de configuração que as controlam.\label{tab:modificacoes}}
@@ -222,28 +224,91 @@ Uma alteração menor, mas necessária para a avaliação, diz respeito ao execu
     Bloqueio de repetição & \ref{subsec:bloqueio-repeticao} & \texttt{BLOQUEAR\_REPETICAO} & ligado \\
     Memória do corretor & \ref{subsec:bloqueio-repeticao} & \texttt{MAX\_TENTATIVAS\_MEMORIA} & 0 (desligada) \\
     Execução no banco & \ref{subsec:cyveract} & \texttt{TIMEOUT\_EXECUCAO} & 60 s \\
+    Limpeza da resposta & \ref{subsec:cyveract} & -- & sempre \\
     \bottomrule
   \end{tabular}
 \end{table}
 
+% TODO: figura do fluxo do workflow adaptado
+
 \subsection{Camada A: recuperação das propriedades por descrição}
 \label{subsec:camada-a}
+
+A primeira modificação substitui o filtro de esquema do CyVerACT. No lugar da comparação entre os termos da pergunta e os nomes dos elementos do grafo, um novo nó, o \texttt{schema\_rag}, recupera as propriedades pela sua descrição em linguagem natural e monta com elas o esquema enviado ao gerador. O recuperador de esquema, acionado depois de $k$ correções, também foi alterado e, em vez de entregar o esquema completo, repete a recuperação com um número maior de propriedades.
+
+O \textit{workflow} permite desligar a Camada A. Nesse caso, um nó alternativo, o \texttt{schema\_completo}, envia ao gerador todas as cerca de 1.800 propriedades do dicionário, sem busca. Só essa parte do esquema soma cerca de 84 mil \textit{tokens}, contados pelo tokenizador do Qwen2.5-Coder. Os modelos locais até aceitam contextos desse tamanho\footnote{Segundo as páginas dos modelos, disponíveis em \url{https://ollama.com/library/llama3.1} e \url{https://huggingface.co/Qwen/Qwen2.5-Coder-7B-Instruct}.}, mas processar o esquema completo a cada chamada não é praticável na máquina usada, pelo tempo e pela memória exigidos, e por isso o contexto deles foi configurado em 16 mil \textit{tokens}. Essa opção é usada apenas com o Claude, na ablação da Camada A descrita na Seção~\ref{sec:llm-multiagente-resultados}.
 
 \subsubsection{\textit{Schema linking} com variáveis de nomes pouco descritivos}
 \label{subsec:schema-linking-opaco}
 
+O filtro de esquema do CyVerACT faz o \textit{schema linking} por casamento de nomes, comparando os termos da pergunta com os nomes dos rótulos, tipos de aresta e propriedades do grafo (Seção~\ref{subsec:cyveract}). Essa estratégia é eficaz quando os nomes dos elementos carregam significado, como \texttt{Escola} ou \texttt{[:LOCALIZADA\_EM]}.
+
+No caso dos dados do Censo Demográfico, contudo, isso não acontece. As variáveis socioeconômicas agregadas são identificadas por códigos como \texttt{v00644} e \texttt{v01031}, herdados da nomenclatura do IBGE, que nada dizem sobre o seu conteúdo. A modelagem agrupa essas variáveis por tema em nós de perfil distintos (Seção~\ref{subsec:decisao-perfis-separados}), o que reduz o espaço de busca, mas dentro de cada perfil ainda há dezenas ou centenas de propriedades cujos nomes não correspondem aos termos de uma pergunta em linguagem natural. Uma pergunta sobre a alfabetização de jovens, por exemplo, não casaria com o nome \texttt{v00644}, embora seja essa a variável pertinente. O mesmo acontece com as colunas dos microdados de educação e saúde, como \texttt{in\_agua\_potavel}, \texttt{tp\_dependencia} ou \texttt{at\_03\_conv\_01}.
+
+A solução adotada substitui o casamento por nome pela recuperação por descrição. Em vez do nome da propriedade, a pergunta é comparada com uma descrição textual de cada uma. Para isso, recorre-se à geração aumentada por recuperação (Seção~\ref{sec:bd-vetorial}), na qual as propriedades mais prováveis são recuperadas de um índice a partir da similaridade semântica entre a pergunta e essas descrições.
 
 \subsubsection{Construção do dicionário de propriedades}
 \label{subsec:dicionario-variaveis}
 
+A fonte dessa recuperação é um dicionário que associa cada propriedade a uma descrição em linguagem natural. As descrições vêm do banco relacional de origem, em que cada coluna das tabelas de agregados do Censo e dos microdados de educação e saúde tem um comentário (\texttt{COMMENT ON COLUMN}) com a sua definição. Como os nomes das propriedades são os mesmos no PostgreSQL e no grafo, esses comentários são associados diretamente às propriedades.
 
+A descrição isolada costuma ser ambígua. A da \texttt{v00644}, por exemplo, é apenas ``15 a 19 anos'', sem indicar que se trata do tema da alfabetização. Por isso, cada documento combina a descrição com o tema da propriedade, derivado do rótulo do nó em que ela está (\textit{Alfabetização}, para o \texttt{PerfilAlfabetizacao}).
+
+A extração consulta o grafo para saber quais propriedades existem em cada rótulo e o tipo de cada uma, o que deixa de fora as colunas que o ETL não carregou. Nas 15 propriedades categóricas, como a \texttt{tp\_dependencia} (1 = Federal, 2 = Estadual, 3 = Municipal e 4 = Privada), os valores possíveis são lidos do catálogo de colunas da plataforma, a tabela \texttt{metadata.attribute}, e entram no documento no formato em que aparecem na consulta. O mesmo vale para os códigos especiais de 28 propriedades numéricas, como o 88888, que marca um valor extremo nas quantidades. Os valores das 255 propriedades booleanas não entram no texto. Ao todo, o dicionário tem 1.800 propriedades. O código, o nome e a localização dos equipamentos não passam pela busca e aparecem sempre no esquema enviado ao modelo. 
+
+Duas listas mantidas à mão completam o dicionário, uma com descrições para as poucas colunas sem comentário na origem e outra com palavras que as perguntas usam e a descrição oficial não. A \texttt{tp\_dependencia}, descrita na fonte como ``Dependência Administrativa'', passa a ser ``Dependência Administrativa (rede pública ou privada)'', e outras cinco colunas categóricas receberam complementos do mesmo tipo.
+
+A decisão de acrescentar os valores ao texto veio de um experimento com três versões do documento de cada propriedade (Tabela~\ref{tab:rag-valores}), avaliadas pelo \textit{recall}@20 -- a proporção das propriedades do Cypher correto que aparecem entre as 20 primeiras recuperadas -- nas 65 consultas do Capítulo~\ref{cap:consultas} que usam o dicionário. Este e os demais experimentos da Camada A usam o modelo de \textit{embedding} \texttt{multilingual-e5-base}, cuja escolha é discutida na Seção~\ref{subsec:escolha-embedding}. Sem os valores, nenhuma das colunas categóricas do gabarito é encontrada, e com eles o \textit{recall} dessas colunas chega a 0,64. Nas booleanas ocorre o contrário, porque o trecho \texttt{true = Sim, false = Não}, repetido em centenas de documentos, torna-os parecidos entre si.
+
+\begin{table}[htb]
+  \centering
+  \caption{\textit{Recall}@20 de três versões do texto indexado de cada propriedade, por grupo de propriedade. Na versão A, o texto tem apenas o tema e a descrição; na B, também os valores possíveis das colunas que não são booleanas; na C, os valores de todas as colunas. A coluna \textit{Ocorrências} indica quantas vezes propriedades do grupo aparecem nas 65 consultas do gabarito, contando cada propriedade uma vez por consulta.\label{tab:rag-valores}}
+  \begin{tabular}{lcccc}
+    \toprule
+    \textbf{Grupo} & \textbf{Ocorrências} & \textbf{A} & \textbf{B} & \textbf{C} \\
+    \midrule
+    Categóricas & 11 & 0,00 & 0,64 & 0,64 \\
+    Booleanas & 41 & 0,85 & 0,80 & 0,78 \\
+    Variáveis do Censo & 59 & 0,56 & 0,56 & 0,58 \\
+    Outras dos equipamentos & 33 & 0,73 & 0,73 & 0,64 \\
+    \midrule
+    Todas & 144 & 0,64 & \textbf{0,67} & 0,65 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
 
 \subsubsection{Indexação e recuperação}
 \label{subsec:indexacao-recuperacao}
 
+Cada documento do dicionário é convertido em um vetor (\textit{embedding}) pelo modelo descrito na Seção~\ref{subsec:escolha-embedding} e armazenado no Chroma (Seção~\ref{sec:bd-vetorial}), com a similaridade de cosseno, também usada em trabalhos de \textit{schema linking} baseados em banco vetorial, como o LitE-SQL \citep{piao2026litesql}. Dada uma pergunta, o seu \textit{embedding} é gerado pelo mesmo modelo e comparado aos das propriedades. Essa busca vetorial é combinada com uma busca por palavras (Seção~\ref{subsec:busca-hibrida}), e as 20 primeiras propriedades da lista combinada entram no esquema enviado ao gerador (Seção~\ref{subsec:montagem-esquema}).
 
 \subsubsection{Busca híbrida}
 \label{subsec:busca-hibrida}
+
+A busca vetorial acerta quando a pergunta e a descrição dizem a mesma coisa com palavras diferentes, mas deixa escapar propriedades cuja ligação com a pergunta está numa palavra pouco frequente que as duas compartilham. Para compensar, a recuperação combina a busca vetorial com o BM25 \citep{robertson2009bm25}, que pontua cada documento pelas palavras que ele compartilha com a pergunta e dá mais peso às palavras raras. Antes da comparação, as palavras passam pelo radicalizador e pela lista de palavras vazias de português do projeto Snowball\footnote{Disponível em \url{https://snowballstem.org}.}, para que, por exemplo, ``escolas'' e ``escola'' sejam tratadas como a mesma palavra.
+
+As duas listas de resultados são unidas pela fusão por posição recíproca (\textit{Reciprocal Rank Fusion}, RRF) \citep{cormack2009rrf}, em que cada propriedade recebe, em cada lista, a nota $1/(60 + p)$, sendo $p$ a sua posição, e as propriedades são reordenadas pela soma das notas. A fusão usa só as posições, e não as notas de cada busca, que estão em escalas diferentes, e não tem parâmetros a ajustar além da constante 60, a proposta pelos autores. O Chroma oferece essa combinação apenas na versão em nuvem \citep{chroma:hybrid, chroma:searchapi}, e na versão local, usada aqui, o índice de palavras não está disponível. Por isso, o BM25 e a fusão são feitos com os componentes \texttt{BM25Retriever} e \texttt{EnsembleRetriever} da biblioteca LangChain\footnote{Disponível em \url{https://docs.langchain.com}.}, e o Chroma é usado apenas na busca vetorial.
+
+A escolha da busca também se baseou em um experimento, com o mesmo gabarito e a mesma métrica do anterior. Além do \textit{recall}@20, contou-se o número de perguntas completas, aquelas em que todas as propriedades do gabarito estão entre as 20 recuperadas, caso em que o gerador recebe tudo de que precisa. A busca híbrida deixa completas mais perguntas que a vetorial (Tabela~\ref{tab:rag-buscas}), mas o \textit{recall} das colunas categóricas cai de 0,64 para 0,18. Isso ocorre porque as perguntas raramente usam as palavras da descrição oficial dessas colunas. Elas falam em ``escolas públicas'', e não em ``Dependência Administrativa'', de modo que o BM25 coloca essas colunas no fim da lista e a fusão as empurra para baixo. Os complementos de descrição acrescentam essas palavras, e com eles a busca híbrida recupera parte das categóricas e chega a 41 perguntas completas. No \textit{workflow}, a busca vetorial usa o índice aproximado do Chroma, e não a busca exata do experimento, mas o resultado no gabarito é o mesmo.
+
+Também foram avaliadas a reordenação por relevância marginal máxima (MMR) \citep{carbonell1998mmr}, que evita propriedades muito parecidas entre si no topo da lista, e um reordenador do tipo \textit{cross-encoder}, o \texttt{bge-reranker-v2-m3}, que relê a pergunta junto de cada uma das 50 primeiras propriedades. Nenhuma das duas superou a busca híbrida com complementos. O reordenador melhora as variáveis do Censo, mas perde nas categóricas, deixa menos perguntas completas e ainda exige um modelo de 2,3 GB.
+
+\begin{table}[htb]
+  \centering
+  \caption{\textit{Recall}@20 e perguntas completas (todas as propriedades do gabarito entre as 20 recuperadas) de cada forma de busca, nas 65 consultas que usam o dicionário.\label{tab:rag-buscas}}
+  \begin{tabular}{lcccc}
+    \toprule
+    \textbf{Busca} & \textbf{Todas} & \textbf{Censo} & \textbf{Categóricas} & \textbf{Completas} \\
+    \midrule
+    Vetorial & 0,67 & 0,56 & 0,64 & 31 \\
+    BM25 & 0,69 & 0,63 & 0,09 & 33 \\
+    Híbrida (RRF) & 0,76 & 0,75 & 0,18 & 38 \\
+    Híbrida com complementos & \textbf{0,78} & 0,75 & 0,55 & \textbf{41} \\
+    MMR sobre a vetorial & 0,60 & 0,49 & 0,55 & 24 \\
+    Reordenador sobre a híbrida & 0,72 & 0,81 & 0,18 & 33 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
 
 
 \subsubsection{Montagem do esquema}
@@ -266,6 +331,8 @@ Uma alteração menor, mas necessária para a avaliação, diz respeito ao execu
 
 \subsection{Escolha dos modelos}
 \label{subsec:escolha-modelos}
+
+A escolha dos modelos envolve o modelo de \textit{embedding} da Camada A, que transforma as descrições e as perguntas em vetores, e os modelos de linguagem, que geram e corrigem as consultas.
 
 \subsubsection{Modelo de \textit{embedding}}
 \label{subsec:escolha-embedding}

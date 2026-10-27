@@ -259,7 +259,7 @@ Cabe ainda uma ressalva sobre a comparabilidade das consultas espaciais baseadas
 \subsection{Observações gerais}
 \label{subsec:performance-observacoes}
 
-Analisados os cinco grupos, alguns padrões atravessam todos eles e merecem registro.
+Após a análise dos cinco grupos, alguns padrões de comportamento se destacaram e merecem registro.
 
 O primeiro diz respeito à estabilidade das medições. O Neo4j, embora mais rápido na maioria das consultas, apresenta tempos de execução bem menos previsíveis do que o PostgreSQL: o coeficiente de variação da latência entre repetições tem mediana de cerca de \num{20}\% no Neo4j, contra menos de \num{2}\% no PostgreSQL, e o Neo4j foi o mais instável dos dois em \num{65} das \num{66} consultas. Isso é visível nos \textit{boxplots}, em que as caixas do Neo4j são sistematicamente mais altas. Como cada consulta é executada repetidamente sobre os mesmos dados e com o \textit{cache} já aquecido, essa variação reflete o comportamento dos sistemas em regime estável, e não diferenças de dados ou de aquecimento. 
 
