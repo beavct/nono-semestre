@@ -12,7 +12,7 @@ Concebida a nova arquitetura de dados em grafo (Capítulo~\ref{cap:metodologia})
 
 O conjunto de consultas tem um duplo propósito neste trabalho, e ambos guiaram o seu projeto. O primeiro é servir de carga de trabalho para o benchmark comparativo entre o modelo relacional (PostgreSQL/PostGIS) e o modelo de grafos (Neo4j): cada consulta é expressa em SQL e em Cypher, e os tempos de execução das duas versões são confrontados nos experimentos de desempenho. O segundo é constituir um insumo para a interface de tradução de linguagem natural para Cypher: cada consulta acompanha um enunciado em linguagem natural, de modo que o trio pergunta em linguagem natural, consulta SQL, consulta Cypher funciona tanto como exemplo quanto como caso de teste para o mapeamento.
 
-Esse duplo uso impôs alguns princípios de projeto. As consultas precisavam ser, ao mesmo tempo, realistas – refletir perguntas que um gestor público de fato faria sobre o território – e tecnicamente diversas – exercitar diferentes operações e diferentes profundidades da estrutura do grafo, para que a comparação entre os dois modelos não se restringisse a um único tipo de acesso aos dados. A partir dessas duas exigências, foram adotadas quatro dimensões de variação, que estruturam todo o conjunto:
+Esse duplo uso impôs alguns princípios de projeto. As consultas precisavam ser, ao mesmo tempo, realistas – refletir perguntas que um usuário público de fato faria sobre o território – e tecnicamente diversas – exercitar diferentes operações e diferentes profundidades da estrutura do grafo, para que a comparação entre os dois modelos não se restringisse a um único tipo de acesso aos dados. A partir dessas duas exigências, foram adotadas quatro dimensões de variação, que estruturam todo o conjunto:
 
 \begin{itemize}
     \item \textbf{Eixo temático}: a área de política pública a que a consulta se refere (educação, saúde ou o cruzamento entre as duas);
@@ -33,8 +33,6 @@ As consultas organizam-se em três eixos temáticos, que espelham a vocação in
     \item \textbf{Saúde} (27 consultas): cruzamentos entre a oferta assistencial – internação, atendimento ambulatorial, urgência, vigilância e diagnose, discriminados por tipo de convênio – e indicadores socioeconômicos do Censo;
     \item \textbf{Intersetorial} (12 consultas): consultas que combinam, num mesmo território, equipamentos de educação e de saúde, identificando vazios de cobertura, desbalanceamentos e coberturas complementares.
 \end{itemize}
-
-A predominância dos dois primeiros eixos reflete o fato de que as escolas (INEP) e as unidades de saúde (CNES) são os dois conjuntos de equipamentos públicos disponíveis na base. O eixo intersetorial, embora menor em número, é o que melhor exercita a proposta central do trabalho, pois cada uma de suas consultas precisa reunir, sobre o mesmo recorte territorial, informações das três fontes de dados descritas na Seção~\ref{subsec:fontes-dados}.
 
 \section{Dimensões de variação das consultas}
 \label{sec:consultas-dimensoes}
@@ -63,7 +61,7 @@ Um dos objetivos do conjunto é exercitar a hierarquia territorial do grafo – 
   \end{tabular}
 \end{table}
 
-Por convenção, toda consulta que responde a um nível abaixo do município retorna também o município correspondente, para tornar o resultado autoexplicativo sem consulta adicional. A distribuição privilegia os níveis intermediário (distrito) e fino (setor), justamente os que mais se beneficiam da travessia direta no grafo, em contraste com as junções por atributo do modelo relacional.
+Por convenção, toda consulta que responde a um nível abaixo do município retorna também o município correspondente, para tornar o resultado autoexplicativo sem consulta adicional. Já a ordenação só aparece nas 15 consultas cujas perguntas pedem ordem ou um ranking. A distribuição privilegia os níveis intermediário (distrito) e fino (setor), justamente os que mais se beneficiam da travessia direta no grafo, em contraste com as junções por atributo do modelo relacional.
 
 \subsection{Tipos de operação}
 \label{subsec:consultas-operacoes}
@@ -95,7 +93,7 @@ O mapeamento entre cada consulta e a sua classe de operação foi registrado em 
 \section{Ancoragem em políticas públicas}
 \label{sec:consultas-politicas} 
 
-Para que o conjunto fosse realista, e não um exercício meramente sintético, cada consulta foi formulada a partir de uma pergunta plausível de planejamento público, ancorada em temas de políticas setoriais – acesso à educação infantil, cobertura de educação de jovens e adultos, presença de educação especial inclusiva, oferta de urgência e de vigilância em saúde, entre outros. Essa ancoragem cumpre dois papéis. Do ponto de vista do benchmark, garante que a carga de trabalho reproduza padrões de acesso aos dados semelhantes aos de um uso real da plataforma. Do ponto de vista da interface de linguagem natural, faz com que os enunciados se aproximem da forma como um gestor de fato formularia a pergunta, o que torna os exemplos mais úteis para o mapeamento.
+Para que o conjunto fosse realista, e não um exercício meramente sintético, cada consulta foi formulada a partir de uma pergunta plausível de planejamento público, ancorada em temas de políticas setoriais – acesso à educação infantil, cobertura de educação de jovens e adultos, presença de educação especial inclusiva, oferta de urgência e de vigilância em saúde, entre outros. Essa ancoragem cumpre dois papéis. Do ponto de vista do benchmark, garante que a carga de trabalho reproduza padrões de acesso aos dados semelhantes aos de um uso real da plataforma. Do ponto de vista da interface de linguagem natural, faz com que os enunciados se aproximem da forma como um usuário de fato formularia a pergunta, o que torna os exemplos mais úteis para o mapeamento.
 
 Procuramos ainda variar a estrutura lógica das perguntas – além de contagens e proporções simples, o conjunto inclui razões entre indicadores, comparações de disparidade entre subunidades de um mesmo território, condições compostas de vulnerabilidade e perguntas de vazio (ausência de cobertura) –, de modo a cobrir diferentes formas de raciocínio analítico sobre o mesmo território.
 
@@ -105,7 +103,7 @@ Procuramos ainda variar a estrutura lógica das perguntas – além de contagens
 Cada consulta existe em três formatos, organizados em diretórios paralelos por eixo temático:
 
 \begin{itemize}
-    \item \texttt{linguagem-natural/} – o enunciado da pergunta como um gestor a formularia, sem códigos técnicos ou nomes de variáveis;
+    \item \texttt{linguagem-natural/} – o enunciado da pergunta como um usuário a formularia, sem códigos técnicos ou nomes de variáveis;
     \item \texttt{postgreSQL/} – a consulta em SQL, com as junções espaciais resolvidas via PostGIS;
     \item \texttt{neo4j-cypher/} – a consulta em Cypher, com as travessias sobre o grafo de propriedades.
 \end{itemize}
@@ -121,7 +119,7 @@ cada consulta recebeu um \textbf{nível de dificuldade}, usado na avaliação da
 
 Aplicado diretamente às consultas Cypher deste trabalho, esse critério classifica todas as 66 como extra-difíceis. O Spider foi construído com perguntas bem mais simples, como contar os registros de uma tabela que satisfazem uma condição, e uma consulta analítica típica do benchmark, que agrupa por território, ordena o resultado e cruza duas entidades, já ultrapassa o seu limite. Por isso, manteve-se a estrutura dos três grupos, mas a contagem e as faixas foram adaptadas ao conjunto de consultas e à linguagem Cypher.
 
-O princípio da adaptação é não contar o que toda consulta do conjunto tem. Localizar os dados no território, percorrendo a hierarquia até o município, agrupar o resultado por unidade territorial e ordená-lo são passos comuns a quase todas as consultas, assim como devolver o município junto do nível pedido, convenção descrita na Seção~\ref{subsec:consultas-niveis}. Esses elementos, portanto, não distinguem uma consulta da outra e deixam de ser contados. O que passa a contar como junção é o cruzamento entre tipos de dado -- escolas, equipamentos de saúde e cada um dos perfis censitários --, inclusive quando a mesma entidade aparece em dois papéis, como na consulta que, para cada escola de Ensino Médio, conta as escolas de Ensino Fundamental do mesmo distrito. Dois perfis censitários diferentes também contam como cruzamento, pois, embora descrevam o mesmo setor, são para o modelo de linguagem nós distintos, cujas propriedades precisam ser localizadas separadamente no esquema.
+O princípio da adaptação é não contar o que toda consulta do conjunto tem. Localizar os dados no território, percorrendo a hierarquia até o município, e agrupar o resultado por unidade territorial são passos comuns a quase todas as consultas, assim como devolver o município junto do nível pedido, convenção descrita na Seção~\ref{subsec:consultas-niveis}. Esses elementos, portanto, não distinguem uma consulta da outra e deixam de ser contados. O que passa a contar como junção é o cruzamento entre tipos de dado -- escolas, equipamentos de saúde e cada um dos perfis censitários --, inclusive quando a mesma entidade aparece em dois papéis, como na consulta que, para cada escola de Ensino Médio, conta as escolas de Ensino Fundamental do mesmo distrito. Dois perfis censitários diferentes também contam como cruzamento, pois, embora descrevam o mesmo setor, são para o modelo de linguagem nós distintos, cujas propriedades precisam ser localizadas separadamente no esquema.
 
 Os demais ajustes decorrem da própria linguagem Cypher. Alguns componentes que o Spider reconhece no SQL aparecem no Cypher sob outra forma e foram contados como os do SQL. O filtro aplicado ao resultado de uma agregação corresponde ao \texttt{HAVING}, e as etapas encadeadas por \texttt{WITH}, às subconsultas na cláusula \texttt{FROM}. Também se evitou contar duas vezes um mesmo elemento, o que aconteceria com a anti-junção, que é ao mesmo tempo uma subconsulta e uma condição do filtro. A Tabela~\ref{tab:consultas-componentes} reúne os componentes considerados em cada grupo. Por fim, toda consulta direta, que acessa um único tipo de dado em um único padrão, sem etapas, subconsultas nem filtro sobre agregação, é considerada fácil, por equivaler, no grafo, a uma consulta sobre uma única tabela.
 
