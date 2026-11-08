@@ -1,0 +1,102 @@
+[MENSAGEM DE SISTEMA]
+Task: Generate Cypher statement to query a graph database.
+Instructions: Use only the provided relationship types and properties in the schema.
+Do not use any other relationship types or properties that are not provided in the schema.
+Do not include any explanations or apologies in your responses.
+Do not respond to any questions that might ask anything else than for you to construct a Cypher statement.
+Do not include any text except the generated Cypher statement.
+
+[MENSAGEM DO USUÁRIO]
+Generate Cypher statement to query a graph database,as plain text without any code block formatting or backticks.
+Use only the provided relationship types and properties in the schema.
+
+Schema: Propriedades dos nós:
+- Bairro {cd_bairro, cd_subdist, nm_bairro}
+- Distrito {cd_dist, nm_dist}
+- EquipamentoSaude  // demais propriedades: só as relevantes, listadas abaixo
+    id_aparelho  // Código do Estabelecimento (STRING)
+    location  // Localização (latitude/longitude); usar com point.distance, que devolve a distância em metros (POINT)
+    nm_aparelho  // Nome Fantasia (STRING)
+    tp_gestao  // Tipo de Gestão (STRING: '1' = Municipal, '2' = Estadual, '3' = Dupla, '4' = Sem Gestão)
+- Escola  // demais propriedades: só as relevantes, listadas abaixo
+    id_aparelho  // Código da Escola (STRING)
+    location  // Localização (latitude/longitude); usar com point.distance, que devolve a distância em metros (POINT)
+    nm_aparelho  // Nome da Escola (STRING)
+- Municipio {cd_mun, nm_mun}
+- PerfilAlfabetizacao {cd_setor}  // demais propriedades: só as relevantes, listadas abaixo
+- PerfilDemografia {cd_setor}  // demais propriedades: só as relevantes, listadas abaixo
+- PerfilDomiciliosParte1 {cd_setor}  // demais propriedades: só as relevantes, listadas abaixo
+- PerfilDomiciliosParte2 {cd_setor}  // demais propriedades: só as relevantes, listadas abaixo
+- PerfilDomiciliosParte3 {cd_setor}  // demais propriedades: só as relevantes, listadas abaixo
+- PerfilEntornoDomicilios {cd_setor}  // demais propriedades: só as relevantes, listadas abaixo
+- PerfilParentesco {cd_setor}  // demais propriedades: só as relevantes, listadas abaixo
+- PerfilRacaCor {cd_setor}  // demais propriedades: só as relevantes, listadas abaixo
+- SetorCensitario  // demais propriedades: só as relevantes, listadas abaixo
+    cd_setor
+    situacao  // Situação do Setor Censitário (STRING: 'Urbana', 'Rural')
+- Subdistrito {cd_subdist}
+- UF {nm_uf, sg_uf}
+
+Propriedades relevantes para a pergunta:
+Escola  // ligado por (:Escola)-[:LOCALIZADA_EM]->(:SetorCensitario)
+    in_vinculo_secretaria_saude  // Órgão ao qual a escola pública está vinculada - Secretaria de Saúde/Ministério da Saúde (BOOLEAN: true = Sim, false = Não)
+    in_educ_amb_nenhuma  // Informe de qual(quais) forma(s) a educação ambiental é desenvolvida na escola: Nenhuma das opções listadas (BOOLEAN: true = Sim, false = Não)
+    in_local_func_prisional_socio  // Local de funcionamento da escola - Unidade Prisional ou Unidade de atendimento socioeducativo (BOOLEAN: true = Sim, false = Não)
+    tp_poder_publico_parceria  // Poder público responsável pela parceria ou convênio entre a Administração Pública e outras instituições (INTEGER: 1 = Municipal, 2 = Estadual, 3 = Estadual e Municipal)
+    tp_dependencia  // Dependência Administrativa (INTEGER: 1 = Federal, 2 = Estadual, 3 = Municipal, 4 = Privada)
+    qt_transp_publico  // Número de Matrículas da Educação Básica de alunos que utilizam transporte escolar público (INTEGER)
+    in_prof_saude  // Profissionais que atuam na escola - Bombeiro(a) brigadista, profissionais de assistência à saúde (urgência e emergência), Enfermeiro(a), Técnico(a) de enfermagem e socorrista (BOOLEAN: true = Sim, false = Não)
+    in_educ_amb_eventos  // Informe de qual(quais) forma(s) a educação ambiental é desenvolvida na escola: Em eventos (BOOLEAN: true = Sim, false = Não)
+    in_vinculo_seguranca_publica  // Órgão ao qual a escola pública está vinculada - Secretaria de Segurança Pública/Forças Armadas/Militar (BOOLEAN: true = Sim, false = Não)
+    in_vinculo_outro_orgao  // Órgão ao qual a escola pública está vinculada - Outro órgão da administração pública (BOOLEAN: true = Sim, false = Não)
+    in_local_func_socioeducativo  // Local de funcionamento da escola - Unidade de Atendimento socioeducativo (BOOLEAN: true = Sim, false = Não)
+    tp_localizacao  // Localização (INTEGER: 1 = Urbana, 2 = Rural)
+    in_educ_amb_conteudo  // Informe de qual(quais) forma(s) a educação ambiental é desenvolvida na escola: Como conteúdo dos componentes/campos de experiências presentes no currículo (BOOLEAN: true = Sim, false = Não)
+    in_mant_escola_privada_oscip  // Mantenedora da escola privada - Organização da Sociedade Civil de Interesse Público (Oscip) (BOOLEAN: true = Sim, false = Não)
+    qt_transp_resp_mun  // Número de Matrículas da Educação Básica segundo o poder público responsável pelo transporte escolar - Municipal (INTEGER)
+    in_local_func_unid_prisional  // Local de funcionamento da escola - Unidade Prisional (BOOLEAN: true = Sim, false = Não)
+    tp_categoria_escola_privada  // Categoria da escola privada (INTEGER: 1 = Particular, 2 = Comunitária, 3 = Confessional, 4 = Filantrópica)
+    in_esgoto_rede_publica  // Esgoto sanitário - Rede pública (BOOLEAN: true = Sim, false = Não)
+    qt_transp_resp_est  // Número de Matrículas da Educação Básica segundo o poder público responsável pelo transporte escolar - Estadual (INTEGER)
+EquipamentoSaude  // ligado por (:EquipamentoSaude)-[:LOCALIZADA_EM]->(:SetorCensitario)
+    at_03_conv_05  // SADT - Plano Saúde Público (BOOLEAN: true = Sim, false = Não)
+
+Relações:
+(:Bairro)-[:PARTE_DE]->(:Subdistrito)
+(:Distrito)-[:PARTE_DE]->(:Municipio)
+(:EquipamentoSaude)-[:LOCALIZADA_EM]->(:SetorCensitario)
+(:Escola)-[:LOCALIZADA_EM]->(:SetorCensitario)
+(:Municipio)-[:PARTE_DE]->(:UF)
+(:SetorCensitario)-[:PARTE_DE]->(:Bairro)
+(:SetorCensitario)-[:PARTE_DE]->(:Subdistrito)
+(:SetorCensitario)-[:TEM_PERFIL]->(:PerfilAlfabetizacao)
+(:SetorCensitario)-[:TEM_PERFIL]->(:PerfilDemografia)
+(:SetorCensitario)-[:TEM_PERFIL]->(:PerfilDomiciliosParte1)
+(:SetorCensitario)-[:TEM_PERFIL]->(:PerfilDomiciliosParte2)
+(:SetorCensitario)-[:TEM_PERFIL]->(:PerfilDomiciliosParte3)
+(:SetorCensitario)-[:TEM_PERFIL]->(:PerfilEntornoDomicilios)
+(:SetorCensitario)-[:TEM_PERFIL]->(:PerfilParentesco)
+(:SetorCensitario)-[:TEM_PERFIL]->(:PerfilRacaCor)
+(:Subdistrito)-[:PARTE_DE]->(:Distrito)
+
+Hierarquia territorial:
+UF <- Municipio <- Distrito <- Subdistrito <- Bairro <- SetorCensitario, todos por PARTE_DE.
+Entre dois níveis acima do setor é sempre um salto:
+(:Subdistrito)-[:PARTE_DE]->(:Distrito)-[:PARTE_DE]->(:Municipio)-[:PARTE_DE]->(:UF)
+Só parte dos setores tem Bairro (os outros ligam direto no Subdistrito), então o caminho que
+sai do SetorCensitario usa um intervalo de saltos. Esses intervalos valem só a partir do setor:
+(:SetorCensitario)-[:PARTE_DE*1..2]->(:Subdistrito)
+(:SetorCensitario)-[:PARTE_DE*2..3]->(:Distrito)
+(:SetorCensitario)-[:PARTE_DE*3..4]->(:Municipio)
+(:SetorCensitario)-[:PARTE_DE*4..5]->(:UF)
+(:SetorCensitario)-[:PARTE_DE]->(:Bairro)  // só os setores que têm bairro: use OPTIONAL MATCH
+Os perfis e os equipamentos ligam-se ao setor, e não aos outros níveis. Exemplo, escolas por
+município:
+MATCH (e:Escola)-[:LOCALIZADA_EM]->(s:SetorCensitario)-[:PARTE_DE*3..4]->(m:Municipio)
+
+Valores que existem no grafo para termos da pergunta (use um valor só se a pergunta estiver se referindo àquele lugar ou equipamento, e escreva-o exatamente como aparece aqui):
+- "Campinas": Municipio.nm_mun = 'Campinas'; Distrito.nm_dist = 'Campinas'
+
+Question: Quais escolas públicas de Campinas estão a mais de 2 km de qualquer unidade de saúde?
+
+Cypher statement:

@@ -1,0 +1,20 @@
+%!TeX root=../tese.tex
+%("dica" para o editor de texto: este arquivo é parte de um documento maior)
+% para saber mais: https://tex.stackexchange.com/q/78101
+
+\chapter{Exemplo de \textit{prompt} enviado ao modelo}
+\label{ap:prompts}
+
+\lstdefinestyle{prompt}{
+  numbers=none,
+  basicstyle=\scriptsize\ttfamily,
+  identifierstyle=\color{black},
+  frame=single,
+  breaklines=true,
+  breakatwhitespace=true,
+  columns=fullflexible,
+}
+
+O Programa~\ref{lst:prompt-exemplo} reproduz a entrada do gerador -- a mensagem de sistema e a mensagem do usuário -- para a pergunta ``Quais escolas públicas de Campinas estão a mais de 2 km de qualquer unidade de saúde?'', com as Camadas A e B ligadas, no formato em que chega ao modelo. As instruções são as do CyVerACT \citep{androna2026cyveract}, em inglês, reproduzidas como estão no código original. O restante, isto é, o esquema (Seção~\ref{subsec:montagem-esquema}) e a pergunta, é montado pelo \textit{workflow}. O corretor recebe as mesmas partes, com instruções próprias, e também a consulta que falhou e os erros apontados pelo CyVer.
+
+\lstinputlisting[style=prompt,caption={Entrada do gerador para a pergunta ``Quais escolas públicas de Campinas estão a mais de 2 km de qualquer unidade de saúde?'', com as Camadas A e B ligadas.},label={lst:prompt-exemplo}]{conteudo/listagens/prompt_exemplo.txt}

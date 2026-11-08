@@ -234,6 +234,7 @@ Outra alteração pequena trata da forma da resposta. Os dois \textit{prompts} p
   \end{tabular}
 \end{table}
 
+** TODO: figura do fluxo do workflow adaptado 
 % TODO: figura do fluxo do workflow adaptado
 
 \subsection{Camada A: recuperação das propriedades por descrição}
@@ -364,22 +365,147 @@ Também se testou ancorar os números da pergunta, os qualificadores numéricos 
 \subsection{Hierarquia territorial no esquema}
 \label{subsec:hierarquia-esquema}
 
+A terceira modificação acrescenta ao esquema uma descrição da hierarquia territorial. O esquema já lista cada ligação \texttt{[:PARTE\_DE]} separadamente -- do setor ao bairro, do bairro ao subdistrito e assim por diante (Seção~\ref{subsec:montagem-esquema}) --, mas não diz quantos saltos separam o setor de cada nível. Nos primeiros testes com os modelos de linguagem, as consultas geradas percorriam a hierarquia por caminhos de tamanho fixo, como se todo setor estivesse ligado a um bairro, e por isso deixavam de fora parte dos setores.
 
+O número de saltos varia porque o bairro é um nível condicional (Seção~\ref{subsec:decisao-hierarquia}). Assim, do setor ao subdistrito há um ou dois saltos, ao distrito, dois ou três, e assim por diante. O texto acrescentado dá o caminho do setor até cada nível, com o intervalo de saltos correspondente, já no formato que o modelo deve usar na consulta. Ele também diz que entre dois níveis acima do setor há sempre um salto, que os intervalos valem só a partir do setor e que os perfis e os equipamentos se ligam ao setor, e não aos outros níveis, e termina com um exemplo, o caminho das escolas até o município. O trecho central é o seguinte.
+
+{\small
+\begin{verbatim}
+(:Subdistrito)-[:PARTE_DE]->(:Distrito)-[:PARTE_DE]->(:Municipio)-[:PARTE_DE]->(:UF)
+(:SetorCensitario)-[:PARTE_DE*1..2]->(:Subdistrito)
+(:SetorCensitario)-[:PARTE_DE*2..3]->(:Distrito)
+(:SetorCensitario)-[:PARTE_DE*3..4]->(:Municipio)
+(:SetorCensitario)-[:PARTE_DE*4..5]->(:UF)
+(:SetorCensitario)-[:PARTE_DE]->(:Bairro)  // só os setores que têm bairro
+\end{verbatim}
+}
+
+O texto é fixo, guardado no arquivo de configuração, porque o processo de carga sempre monta a hierarquia da mesma forma. Ele entra no esquema em todos os casos, com ou sem a Camada A e também no recuperador de esquema. Foi testado à mão com três perguntas do conjunto que dependem desse caminho (por município, por distrito e por subdistrito), com e sem o texto, nos dois modelos locais. Sem ele, os dois modelos erraram o caminho até o município já na pergunta mais simples, a contagem de escolas por município. Com ele, os dois usaram o intervalo certo, e o \texttt{qwen2.5-coder:7b} chegou ao resultado da consulta de referência.
+
+\subsection{Montagem do esquema}
+\label{subsec:montagem-esquema}
+
+\lstdefinestyle{trecho}{
+  numbers=none,
+  basicstyle=\footnotesize\ttfamily,
+  identifierstyle=\color{black},
+  breaklines=true,
+  breakatwhitespace=true,
+  columns=fullflexible,
+  xleftmargin=1em,
+  xrightmargin=0pt,
+}
+
+O esquema é a parte do \textit{prompt} que descreve o grafo ao modelo. Ele trata de três elementos do grafo: os rótulos, que são os tipos de nó, como \texttt{Escola} e \texttt{SetorCensitario}; as propriedades, que são os atributos de cada nó, como o \texttt{nm\_mun} do município; e os padrões de relação, que são as ligações possíveis entre dois tipos de nó, como \texttt{(:SetorCensitario)-[:TEM\_PERFIL]->(:PerfilDemografia)}. No CyVerACT, o esquema é apenas a lista dos rótulos, das relações e das propriedades que passaram pelo filtro de nomes. Neste trabalho, ele é montado em quatro blocos, mais um quinto com a Camada B, sempre na ordem descrita a seguir. Os exemplos de cada bloco foram tirados do esquema montado para a pergunta ``Quais escolas públicas de Campinas estão a mais de 2 km de qualquer unidade de saúde?''.
+
+O primeiro bloco, \textit{Propriedades dos nós}, lista todos os rótulos do grafo, cada um com as propriedades que não estão no dicionário da Camada A e por isso aparecem sempre, como os códigos, os nomes e a localização dos equipamentos. Nos rótulos que também têm propriedades no dicionário, uma nota avisa que as demais vêm no bloco seguinte. As propriedades fixas dos equipamentos e a situação do setor (urbana ou rural) vêm acompanhadas da descrição e do tipo. Os rótulos e as propriedades são lidos do Neo4j na primeira pergunta e reaproveitados nas seguintes, e, das propriedades fora do dicionário, só o polígono do setor (\texttt{geometry}), que nenhuma consulta usa, não entra no bloco.
+
+\begin{lstlisting}[style=trecho]
+- Municipio {cd_mun, nm_mun}
+- PerfilDemografia {cd_setor}  // demais propriedades: só as relevantes, listadas abaixo
+- Escola  // demais propriedades: só as relevantes, listadas abaixo
+    id_aparelho  // Código da Escola (STRING)
+    nm_aparelho  // Nome da Escola (STRING)
+\end{lstlisting}
+
+O segundo bloco, \textit{Propriedades relevantes para a pergunta}, traz as 20 propriedades recuperadas pela Camada A, agrupadas pelo rótulo do nó a que pertencem. Cada grupo é anotado com o padrão de relação que liga esse nó ao setor, \texttt{[:TEM\_PERFIL]} para os perfis e \texttt{[:LOCALIZADA\_EM]} para os equipamentos, de que o gerador precisa para alcançar as propriedades. Cada propriedade vem com a descrição, o tipo e, quando houver, os valores possíveis. Sem a Camada A, o bloco se chama \textit{Todas as propriedades} e traz as cerca de 1.800 do dicionário.
+
+\begin{lstlisting}[style=trecho]
+Escola  // ligado por (:Escola)-[:LOCALIZADA_EM]->(:SetorCensitario)
+    tp_dependencia  // Dependência Administrativa (INTEGER: 1 = Federal, 2 = Estadual, 3 = Municipal, 4 = Privada)
+\end{lstlisting}
+
+O terceiro bloco, \textit{Relações}, lista todos os padrões de relação existentes no grafo, também lidos do Neo4j. O quarto, \textit{Hierarquia territorial}, é o texto fixo da Seção~\ref{subsec:hierarquia-esquema}.
+
+\begin{lstlisting}[style=trecho]
+(:Escola)-[:LOCALIZADA_EM]->(:SetorCensitario)
+(:SetorCensitario)-[:PARTE_DE]->(:Bairro)
+(:SetorCensitario)-[:PARTE_DE]->(:Subdistrito)
+\end{lstlisting}
+
+Com a Camada B ligada, um quinto bloco, ao fim, traz os nomes citados na pergunta como estão no grafo (Seção~\ref{subsec:camada-b}), precedidos da instrução de usar um valor só quando a pergunta se refere àquele lugar e de escrevê-lo exatamente como aparece.
+
+\begin{lstlisting}[style=trecho]
+- "Campinas": Municipio.nm_mun = 'Campinas'; Distrito.nm_dist = 'Campinas'
+\end{lstlisting}
+
+Incluir as relações e os valores das propriedades no esquema está de acordo com o observado por \citet{chang2023promptllm} em Text-to-SQL, em que acrescentar ao \textit{prompt} as relações entre as tabelas e o conteúdo delas melhorou o desempenho dos modelos. As instruções dos \textit{prompts} foram mantidas em inglês, como no CyVerACT, enquanto a pergunta, as descrições das propriedades e o texto da hierarquia ficam em português, a língua dos dados e dos usuários da plataforma. O \textit{prompt} completo do gerador para a pergunta acima, com o esquema gerado pelo próprio \textit{workflow}, está na Listagem~\ref{lst:prompt-exemplo}, no Apêndice~\ref{ap:prompts}.
 
 \subsection{Bloqueio de consultas repetidas}
 \label{subsec:bloqueio-repeticao}
 
+No CyVerACT, o corretor recebe apenas a última consulta e os erros dela, sem saber o que já foi tentado. Nos testes com o \texttt{qwen2.5-coder:7b}, o modelo devolvia com frequência uma consulta idêntica a uma anterior. Como o CyVer é determinístico, a consulta repetida recebia os mesmos erros, e o laço gastava as correções restantes validando de novo a mesma coisa. Num teste diagnóstico com 13 perguntas, 54\% das validações feitas pelo CyVer foram de consultas que já tinham falhado antes, e as sete perguntas em que isso aconteceu levaram de 2 a 4,5 minutos cada, contra menos de um minuto nas demais.
 
+A quarta modificação interrompe esse ciclo. O avaliador guarda as consultas que já falharam e compara cada nova consulta com elas, ignorando diferenças de espaços e quebras de linha. Se o corretor devolve uma consulta repetida, ela não é validada de novo, e o laço passa direto à etapa seguinte -- o recuperador de esquema, se ainda estiver na primeira fase, ou a saída sem resposta, se já estiver na segunda. A repetição é tomada como sinal de que o modelo não tem mais o que corrigir com o contexto que recebeu, o que está de acordo com o LitE-SQL \citep{piao2026litesql}, em que a primeira rodada de correção traz o maior ganho e as seguintes acrescentam cada vez menos. Com o bloqueio desligado, o laço é o do CyVerACT.
+
+Também foi implementada uma memória das tentativas, inspirada no Reflexion \citep{shinn2023reflexion}. No Reflexion, depois de cada tentativa malsucedida, o próprio modelo escreve uma reflexão sobre o que deu errado, e essas reflexões ficam numa memória consultada nas tentativas seguintes. A memória deste trabalho é mais simples e não pede reflexão ao modelo, de modo que não acrescenta chamadas. Com ela ligada, o \textit{prompt} do corretor ganha, entre os erros da consulta atual e o pedido final, um bloco com as últimas consultas distintas que falharam -- três, nos testes --, cada uma com os erros apontados pelo CyVer, e a instrução de não devolver nenhuma delas. Em um teste pequeno com o \texttt{qwen2.5-coder:7b}, porém, a memória piorou o resultado, com consulta válida em apenas uma de seis perguntas, contra três sem ela, possivelmente porque o \textit{prompt} mais longo confunde um modelo desse tamanho. Por isso, a memória vem desligada, e o número de tentativas lembradas fica como parâmetros. Essa ablação não é testada neste trabalho.
+
+\subsection{Exemplos resolvidos no \textit{prompt}}
+\label{subsec:exemplos-prompt}
+
+O CyVerACT gera as consultas sem exemplos resolvidos (\textit{zero-shot}). Nos modelos locais, os erros que restaram estão sobretudo na estrutura da consulta, como o nível de agregação, o número de saltos na hierarquia e a forma das consultas espaciais. Por isso, foi acrescentada a opção de incluir no \textit{prompt} do gerador alguns pares de pergunta e consulta resolvidos. Em um cenário de domínio único, como o deste trabalho, \citet{chang2023promptllm} observam que o desempenho cresce com o número de exemplos do mesmo banco. Escolher os exemplos pela semelhança com a pergunta corresponde à camada estrutural de \citet{macedo2026twolayerrag}, que recupera consultas já validadas parecidas com a pergunta.
+
+O conjunto tem 35 exemplos, escritos a partir do esquema do grafo e do dicionário das propriedades, sem consultar as perguntas do Capítulo~\ref{cap:consultas}, para não haver vazamento do gabarito, e cada consulta foi validada no Neo4j. Eles cobrem os padrões de consulta do domínio, como agregações em cada nível territorial, filtros por limiar, ausência de equipamentos, proporções e consultas espaciais, e seguem a mesma convenção de saída das consultas de referência. Para cada pergunta, os seis exemplos mais parecidos com ela são buscados no Chroma, numa coleção própria, com o mesmo modelo de \textit{embedding} da Camada A. Eles entram entre o esquema e a pergunta, no formato de \citet{chang2023promptllm} (\texttt{Question:} seguida de \texttt{Cypher statement:}), do menos para o mais parecido, de modo que o mais parecido fica junto da pergunta. Apenas o gerador recebe os exemplos.
+
+Em testes manuais com os dois modelos locais, os exemplos fizeram mais perguntas chegarem a uma consulta válida e reduziram o número de ciclos de correção.
 
 \subsection{Escolha dos modelos}
 \label{subsec:escolha-modelos}
 
-A escolha dos modelos envolve o modelo de \textit{embedding} da Camada A, que transforma as descrições e as perguntas em vetores, e os modelos de linguagem, que geram e corrigem as consultas.
+Esta seção trata de dois tipos de modelo, o de \textit{embedding} da Camada A, que transforma as descrições e as perguntas em vetores, e os de linguagem, que geram e corrigem as consultas.
 
 \subsubsection{Modelo de \textit{embedding}}
 \label{subsec:escolha-embedding}
 
+Foram comparados dez modelos abertos avaliados no MTEB-BR, um \textit{benchmark} de \textit{embeddings} com 22 tarefas nativas em português brasileiro \citep{stekel2026mtebbr}, limitados aos de até cerca de 600 milhões de parâmetros, que cabem no \textit{hardware} usado. O MTEB-BR divide os modelos em cinco famílias, das quais quatro são de modelos abertos -- os derivados de modelos de linguagem, os codificadores multilíngues, os codificadores específicos para o português e os modelos de comparação (\textit{baselines}) do \textit{Sentence-Transformers}. Os modelos escolhidos cobrem as quatro:
+\begin{itemize}
+  \item \texttt{all-MiniLM-L6-v2} e \texttt{Qwen3-Embedding-0.6B} \citep{zhang2025qwen3embedding} -- os modelos usados no CyVerACT \citep{androna2026cyveract} e no LitE-SQL \citep{piao2026litesql};
+  \item os três tamanhos do E5 multilíngue \citep{wang2024multilinguale5} -- no MTEB-BR, os modelos maiores recuperam melhor, e os três permitem ver esse efeito;
+  \item \texttt{embeddinggemma-300m} \citep{schechtervera2025embeddinggemma} -- 13.º entre os 93 modelos do MTEB-BR, perto dos primeiros com uma fração do tamanho;
+  \item Serafim \citep{gomes2024serafim} -- treinado para recuperação em português e, no MTEB-BR, no nível dos multilíngues;
+  \item os dois modelos de paráfrase do \texttt{sentence-transformers} \citep{reimers2020multilingual} e o \texttt{bge-m3} \citep{chen2024m3} -- outros codificadores multilíngues avaliados no MTEB-BR.
+\end{itemize}
+
+O Serafim é treinado só em português, o \texttt{all-MiniLM-L6-v2}, só em inglês, e os demais são multilíngues. Cada um recebeu os prefixos que a sua documentação indica, como os \texttt{query:} e \texttt{passage:} dos E5.
+
+Cada modelo foi avaliado de duas formas, com o gabarito e as métricas dos experimentos anteriores (Tabela~\ref{tab:rag-modelos}). Na primeira, só com a busca vetorial sobre a versão B do texto, o que isola o efeito do modelo. Na segunda, com a busca usada no \textit{workflow}, a híbrida com os complementos de descrição.
+
+\begin{table}[htb]
+  \centering
+  \caption{\textit{Recall}@20 e perguntas completas de cada modelo de \textit{embedding}, só com a busca vetorial e com a busca híbrida da Camada A, nas 65 consultas que usam o dicionário.\label{tab:rag-modelos}}
+  \small
+  \begin{tabular}{lrcccc}
+    \toprule
+    & & \multicolumn{2}{c}{\textbf{Vetorial}} & \multicolumn{2}{c}{\textbf{Híbrida}} \\
+    \cmidrule(lr){3-4}\cmidrule(lr){5-6}
+    \textbf{Modelo} & \textbf{Parâm.} & \textbf{\textit{Recall}} & \textbf{Compl.} & \textbf{\textit{Recall}} & \textbf{Compl.} \\
+    \midrule
+    \texttt{paraphrase-multilingual-MiniLM-L12-v2} & 118 M & 0,39 & 12 & 0,66 & 25 \\
+    \texttt{paraphrase-multilingual-mpnet-base-v2} & 278 M & 0,40 & 13 & 0,61 & 27 \\
+    \texttt{multilingual-e5-small} & 118 M & 0,60 & 26 & 0,74 & 36 \\
+    \texttt{multilingual-e5-base} & 278 M & \textbf{0,74} & \textbf{35} & 0,78 & 40 \\
+    \texttt{multilingual-e5-large} & 560 M & 0,69 & 31 & \textbf{0,79} & \textbf{43} \\
+    \texttt{bge-m3} & 568 M & 0,51 & 23 & 0,74 & 37 \\
+    \texttt{Qwen3-Embedding-0.6B} & 600 M & 0,70 & 33 & 0,77 & 39 \\
+    \texttt{all-MiniLM-L6-v2} & 23 M & 0,34 & 13 & 0,56 & 21 \\
+    \texttt{serafim-100m-...-ir} & 109 M & 0,55 & 20 & 0,73 & 33 \\
+    \texttt{embeddinggemma-300m} & 303 M & 0,54 & 23 & 0,73 & 34 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Na busca vetorial, o \texttt{multilingual-e5-base} teve o melhor resultado. Na busca híbrida, a usada no \textit{workflow}, o e5-large ficou à frente, com 43 perguntas completas contra 40 do e5-base. O e5-base foi mantido por ficar próximo do melhor com metade dos parâmetros e por ter sido o modelo dos demais experimentos da Camada A. A busca híbrida também aproxima os modelos, porque o BM25 não depende do \textit{embedding}. O \texttt{all-MiniLM-L6-v2}, usado no CyVerACT e treinado só em inglês, teve o menor \textit{recall} nas duas buscas.
 
 \subsubsection{Modelos de linguagem}
 \label{subsec:escolha-llm}
 
+Os dois modelos principais são abertos e executados localmente pelo Ollama, sem custo de API e sem que os dados saiam da máquina. A escolha é limitada pelo \textit{hardware} descrito na Seção~\ref{subsec:hardware}, um notebook sem GPU dedicada e com 16~GB de memória, que comporta modelos de 7 a 8 bilhões de parâmetros na versão quantizada distribuída pelo Ollama. Dentro desse limite, foram escolhidos dois modelos de famílias diferentes:
+\begin{itemize}
+  \item o \texttt{qwen2.5-coder:7b} \citep{hui2024qwen25coder}, especializado em código, da mesma família de modelos que o CyVerACT avaliou \citep{androna2026cyveract} e avaliado também no JABUTI-SQL, um \textit{benchmark} de Text-to-SQL em português \citep{botelho2026jabuti};
+  \item o \texttt{llama3.1:8b} \citep{grattafiori2024llama3}, de uso geral, cuja família também foi avaliada no CyVerACT e que aparece ao lado de um modelo do Claude na comparação entre grafo e SQL de \citet{anagnou2026kgsql}.
+\end{itemize}
+Os dois usam os parâmetros de geração do CyVerACT, com temperatura 0,01, \textit{top-p} 0,9 e até 512 \textit{tokens} de saída.
+
+O terceiro modelo, o Claude Sonnet 5.5 (\texttt{claude-sonnet-5-5}), acessado pela API da Anthropic \citep{anthropic:docs}, é usado como referência de um modelo grande. A sua janela de contexto, de 1 milhão de \textit{tokens}, comporta com folga o esquema completo, o que permite a ablação da Camada A (Seção~\ref{sec:llm-multiagente-resultados}). O modelo foi usado com créditos de pesquisa do laboratório Data Lab IME USP. % TODO: ver como eu tenho que deixar esses créditos aqui (Data Lab IME USP)
+
+A configuração do Claude difere da dos modelos locais em alguns pontos. A API não aceita os parâmetros \textit{temperature} e \textit{top-p} para esse modelo e rejeita as requisições que os incluem, de modo que os valores do CyVerACT não se aplicam. O modelo pode raciocinar antes de responder e decide por si quanto raciocinar (\textit{adaptive thinking}), dentro de um nível de esforço mantido no intermediário (\texttt{medium}). Como os \textit{tokens} desse raciocínio contam dentro do limite de saída, o limite foi elevado para 16 mil \textit{tokens}, já que os 512 do CyVerACT cortariam a resposta. Por fim, para reduzir o custo, o trecho do \textit{prompt} que vai das instruções até o fim do esquema -- na Listagem~\ref{lst:prompt-exemplo}, tudo o que vem antes de \texttt{Question:} -- é marcado para \textit{cache}. Sem a Camada A, esse trecho é igual em todas as perguntas e, depois da primeira chamada, passa a ser cobrado a um vigésimo do preço normal de entrada.
