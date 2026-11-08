@@ -5,7 +5,7 @@
 \chapter{Concepção do Conjunto de Consultas}
 \label{cap:consultas}
 
-Concebida a nova arquitetura de dados em grafo (Capítulo~\ref{cap:metodologia}), o passo seguinte foi projetar o conjunto de consultas analíticas que serviria de base para avaliá-la. Este capítulo descreve como esse conjunto foi construído: os princípios que orientaram o seu projeto, a forma como as consultas foram organizadas e diversificadas, e o processo adotado para garantir que cada consulta produzisse, nos dois sistemas, exatamente o mesmo resultado. O conjunto final reúne \textbf{66 consultas}, e todas estão disponíveis no repositório do trabalho, em três formatos que serão detalhados adiante.
+Concebida a nova arquitetura de dados em grafo (Capítulo~\ref{cap:metodologia}), o passo seguinte foi projetar o conjunto de consultas analíticas que serviria de base para avaliá-la. Este capítulo descreve como esse conjunto foi construído: os princípios que orientaram o seu projeto, a forma como as consultas foram organizadas e diversificadas, e a validação de que cada consulta produz o mesmo resultado nos dois sistemas (Seção~\ref{sec:consultas-validacao}). O conjunto final reúne \textbf{66 consultas}, e todas estão disponíveis no repositório do trabalho, em três formatos que serão detalhados adiante.
 
 \section{Propósito e princípios de projeto}
 \label{sec:consultas-proposito}
@@ -108,7 +108,12 @@ Cada consulta existe em três formatos, organizados em diretórios paralelos por
     \item \texttt{neo4j-cypher/} – a consulta em Cypher, com as travessias sobre o grafo de propriedades.
 \end{itemize}
 
-Manter os três formatos em arquivos separados, e a classificação por operação em um arquivo de configuração à parte, faz com que cada informação resida em um único lugar: o enunciado, a consulta SQL e a consulta Cypher não se repetem, e o mapa de operações pode ser alterado sem tocar nas consultas. Essa organização também é o que viabiliza a automação, tanto do benchmark quanto da validação descrita a seguir.
+Manter os três formatos em arquivos separados, e a classificação por operação em um arquivo de configuração à parte, faz com que cada informação resida em um único lugar: o enunciado, a consulta SQL e a consulta Cypher não se repetem, e o mapa de operações pode ser alterado sem tocar nas consultas. Essa organização também é o que viabiliza a automação, tanto do benchmark quanto da validação descrita na Seção~\ref{sec:consultas-validacao}.
+
+\section{Validação dos resultados}
+\label{sec:consultas-validacao}
+
+Para garantir que as versões SQL e Cypher de cada consulta respondem à mesma pergunta, um \textit{script} executa as duas e compara os resultados, sem considerar a ordem das linhas e com tolerância para pequenas diferenças numéricas. Das 66 consultas, 64 devolvem os mesmos resultados nos dois sistemas. As duas que divergem, \texttt{saude/Q26} e \texttt{intersetorial/Q11}, são espaciais e baseadas em distância, que o PostgreSQL e o Neo4j calculam de formas ligeiramente diferentes (Seção~\ref{subsec:performance-espacial}).
 
 \section{Classificação por nível de dificuldade}
 \label{sec:consultas-dificuldade}

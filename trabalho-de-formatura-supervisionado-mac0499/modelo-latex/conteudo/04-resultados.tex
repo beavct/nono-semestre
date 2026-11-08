@@ -20,7 +20,7 @@ Os experimentos foram conduzidos em um notebook Dell Vostro 3520, com processado
 \subsection{Sistemas gerenciadores de banco de dados}
 \label{subsec:sgbds}
 
-A comparação envolve dois SGBDs: o PostgreSQL~18.4, com a extensão espacial PostGIS~3.6.3-1, representando o modelo relacional; e o Neo4j~2026.03.3, representando o modelo orientado a grafos. Ambos foram utilizados com a configuração padrão de instalação, sem ajustes finos de parâmetros de desempenho (como tamanho de \textit{cache} ou de memória de trabalho), para que a comparação reflita o comportamento de cada sistema tal como entregue, e não uma otimização específica para esta carga de trabalho.\footnote{A única exceção foi o aumento da memória de processamento (\textit{heap}) do Neo4j, necessário para viabilizar a carga completa dos dados, conforme descrito no Capítulo~\ref{cap:metodologia}.}
+A comparação envolve dois SGBDs: o PostgreSQL~18.4, com a extensão espacial PostGIS~3.6.3-1, representando o modelo relacional; e o Neo4j~2026.03.3, representando o modelo orientado a grafos. Ambos foram utilizados com a configuração padrão de instalação, sem ajustes finos de parâmetros de desempenho (como tamanho de \textit{cache} ou de memória de trabalho), para que a comparação reflita o comportamento de cada sistema tal como entregue, e não uma otimização específica para esta carga de trabalho.\footnote{A única exceção foi o aumento do limite máximo da memória de processamento (\textit{heap}) do Neo4j de 1 para 2\,GB, feito no arquivo de configuração do servidor para os testes. A carga dos dados não dependeu desse ajuste, pois os lotes de tamanho adaptativo (Seção~\ref{subsec:decisao-batch}) a viabilizaram com a configuração padrão.} % TODO: verificar no meu pc pessoal se eu mantive a configuração de heap padrão ou não
 
 Os \textit{scripts} de medição comunicam-se com os bancos por meio dos respectivos conectores oficiais para Python -- o \textit{driver} Bolt, no caso do Neo4j, e o adaptador \texttt{psycopg2}, no caso do PostgreSQL. Como discutido na Seção~\ref{subsec:metricas}, esses conectores servem apenas para enviar as consultas e disparar a coleta; as métricas de desempenho são obtidas internamente de cada banco, sem depender do custo de transporte pela biblioteca cliente.
 
@@ -153,7 +153,7 @@ Essa divisão por eixo reflete, em boa parte, a estrutura dos dados de cada dom�
 
 Nas agregações que percorrem grande parte da base, o PostgreSQL paga o custo de reconstruir os relacionamentos em tempo de consulta. Na consulta \texttt{ed/Q12}, por exemplo (\num{2140}\,ms contra \num{220}\,ms do Neo4j), o plano do PostgreSQL relaciona escolas e setores censitários por contenção geográfica com um \texttt{Index Scan} sobre o índice espacial GiST executado uma vez para cada um dos \num{103319} setores censitários, alimentando em seguida sucessivos \texttt{Hash Join} paralelos e um \texttt{Finalize GroupAggregate}; a compilação \textit{just-in-time} do próprio plano domina o tempo de execução. O Neo4j, para a mesma pergunta, parte de um \texttt{NodeByLabelScan} nos municípios e desce a hierarquia territorial navegando as arestas já materializadas (\texttt{Expand(All)} e \texttt{VarLengthExpand(All)} sobre \texttt{PARTE\_DE} e \texttt{LOCALIZADA\_EM}) até agregar, evitando tanto a junção espacial repetida quanto a construção das tabelas de \textit{hash}.
 
-O quadro se inverte quando a consulta tem um filtro muito seletivo que o PostgreSQL consegue aplicar cedo. Na consulta \texttt{saude/Q17} (\num{16}\,ms contra \num{64}\,ms do Neo4j), o plano relacional começa por um \texttt{Seq Scan} sobre os atendimentos com o filtro \texttt{at\_04\_conv\_05}, que descarta \num{10973} das \num{11036} linhas logo de início; com apenas \num{63} linhas restantes, os \texttt{Index Scan} seguintes -- por \texttt{co\_unidade} e por contenção espacial -- custam quase nada. O Neo4j, em contraste, parte do topo da hierarquia geográfica e só aplica esse mesmo filtro perto do fim do plano, depois de expandir todos os equipamentos de saúde de todos os setores, percorrendo centenas de milhares de acessos de baixo nível (\texttt{dbHits}) para chegar às mesmas \num{63} linhas. Em suma, o modelo relacional leva vantagem nas agregações pequenas e seletivas, em que o planejador reduz cedo o volume de dados; o modelo de grafos leva vantagem nas agregações amplas, em que a travessia de arestas materializadas evita o custo crescente das junções.
+O quadro se inverte quando a consulta tem um filtro muito seletivo que o PostgreSQL consegue aplicar cedo. Na consulta \texttt{saude/Q17} (\num{16}\,ms contra \num{64}\,ms do Neo4j), o plano relacional começa por um \texttt{Seq Scan} sobre os atendimentos com o filtro \texttt{at\_04\_conv\_05}, que descarta \num{10973} das \num{11036} linhas logo de início; com apenas \num{63} linhas restantes, os \texttt{Index Scan} seguintes -- por \texttt{co\_unidade} e por contenção espacial -- custam quase nada. O Neo4j, em contraste, parte do topo da hierarquia geográfica e só aplica esse mesmo filtro perto do fim do plano, depois de expandir todos os equipamentos de saúde de todos os setores, percorrendo centenas de milhares de acessos de baixo nível (\texttt{dbHits}) para chegar às mesmas \num{63} linhas.
 
 \FloatBarrier
 \subsection{Resultado para Anti-Join}
@@ -175,7 +175,7 @@ A anti-junção -- encontrar as entidades que não têm um vínculo com outras, 
 
 A maior margem aparece na consulta \texttt{intersetorial/Q01} (\num{1580}\,ms contra \num{124}\,ms do Neo4j). Nela, o \texttt{Nested Loop Anti Join} do PostgreSQL testa, para cada um dos \num{103319} setores, se existe um equipamento contido nele, com um \texttt{Index Scan} sobre o índice espacial GiST e o predicado \texttt{st\_contains} – repetindo a sonda espacial centenas de milhares de vezes, além de recorrer a \texttt{Memoize} e a uma custosa compilação \textit{just-in-time}. O Neo4j faz a mesma verificação navegando a aresta \texttt{LOCALIZADA\_EM} a partir de cada setor e, graças ao \texttt{Limit} \num{1} embutido no operador \texttt{Anti}, interrompe a busca no primeiro vínculo encontrado, sem reprocessar nenhum índice espacial.
 
-A margem, porém, encolhe quando o custo da consulta deixa de estar na anti-junção e passa a estar no volume do resultado. Na \texttt{saude/Q06} (\num{350}\,ms contra \num{228}\,ms, apenas cerca de \num{1.5} vez), o Neo4j ainda curto-circuita a checagem de ausência, mas precisa expandir a relação \texttt{TEM\_PERFIL} sobre centenas de milhares de nós e filtrá-los para produzir as quase \num{64000} linhas do resultado – trabalho comparável ao \texttt{Parallel Hash Join} do PostgreSQL, que nesse caso recorre pouco à compilação \textit{just-in-time}. Ou seja, o operador de anti-junção em si sempre favoreceu o grafo, mas a agregação e a projeção ao redor podem aproximar os dois sistemas.
+A margem, porém, encolhe quando o custo da consulta deixa de estar na anti-junção e passa a estar no volume do resultado. Na \texttt{saude/Q06} (\num{350}\,ms contra \num{228}\,ms, apenas cerca de \num{1.5} vez), o Neo4j ainda curto-circuita a checagem de ausência, mas precisa expandir a relação \texttt{TEM\_PERFIL} sobre centenas de milhares de nós e filtrá-los para produzir as quase \num{64000} linhas do resultado – trabalho comparável ao \texttt{Parallel Hash Join} do PostgreSQL, que nesse caso recorre pouco à compilação \textit{just-in-time}.
 
 \FloatBarrier
 \subsection{Resultado para Filtro}
@@ -197,7 +197,7 @@ O filtro foi o grupo mais equilibrado entre os dois sistemas: embora o Neo4j ten
 
 O PostgreSQL leva vantagem quando o filtro é muito seletivo e o planejador consegue aplicá-lo cedo. Na \texttt{ed/Q21} (\num{60}\,ms contra \num{112}\,ms do Neo4j), o predicado composto sobre as turmas de Educação de Jovens e Adultos (EJA) é avaliado logo num \texttt{Seq Scan} que elimina a grande maioria dos registros de escolas, deixando apenas algumas centenas de linhas para dirigir os \texttt{Index Scan} seguintes. O Neo4j, ao contrário, só aplica o filtro equivalente depois de partir dos municípios e expandir toda a hierarquia territorial (\texttt{NodeByLabelScan}, \texttt{VarLengthExpand(All)} e \texttt{Expand(All)}), percorrendo centenas de milhares de acessos de baixo nível para devolver apenas \num{6} linhas.
 
-Nas maiores margens a favor do Neo4j, o padrão se inverte: o filtro é pouco seletivo e o PostgreSQL precisa varrer e combinar tabelas inteiras. Na \texttt{ed/Q09} (\num{1239}\,ms contra \num{103}\,ms, \num{12} vezes), o predicado mantém milhares de linhas, o plano relacional monta \texttt{Parallel Hash Join} sobre a tabela completa de setores e, sobretudo, a compilação \textit{just-in-time} do plano passa a dominar o tempo de execução. O Neo4j resolve a mesma consulta em \num{103}\,ms. O peso dessa compilação aparece também no sentido oposto. Na \texttt{ed/Q03} o custo estimado do plano ficou abaixo do limiar a partir do qual o PostgreSQL otimiza o código compilado, e a consulta passou a levar \num{58}\,ms, contra \num{76}\,ms do Neo4j – uma das quatro vitórias do PostgreSQL no grupo. Ou seja, nesse grupo de consultas o fator decisivo não é o modelo de dados em si, mas a seletividade do predicado e a capacidade do planejador relacional de aplicá-lo cedo.
+Nas maiores margens a favor do Neo4j, o padrão se inverte: o filtro é pouco seletivo e o PostgreSQL precisa varrer e combinar tabelas inteiras. Na \texttt{ed/Q09} (\num{1239}\,ms contra \num{103}\,ms, \num{12} vezes), o predicado mantém milhares de linhas, o plano relacional monta \texttt{Parallel Hash Join} sobre a tabela completa de setores e, sobretudo, a compilação \textit{just-in-time} do plano passa a dominar o tempo de execução. O Neo4j resolve a mesma consulta em \num{103}\,ms. O peso dessa compilação aparece também no sentido oposto. Na \texttt{ed/Q03} o custo estimado do plano ficou abaixo do limiar a partir do qual o PostgreSQL otimiza o código compilado, e a consulta passou a levar \num{58}\,ms, contra \num{76}\,ms do Neo4j – uma das quatro vitórias do PostgreSQL no grupo.
 
 \FloatBarrier
 \subsection{Resultado para Multi-Salto}
@@ -219,7 +219,7 @@ O multi-salto foi o grupo com a vantagem mais ampla e consistente do Neo4j, ele 
 
 A razão está em como cada sistema materializa cada salto adicional. Na \texttt{ed/Q10} (\num{2250}\,ms contra \num{151}\,ms do Neo4j), o plano do PostgreSQL encadeia \texttt{Merge Join}, \texttt{Hash Left Join} e \texttt{Nested Loop} e, para relacionar escolas e setores por contenção geográfica, repete o \texttt{Index Scan} sobre o índice espacial GiST dezenas de milhares de vezes -- \num{15336} e \num{6585} vezes, em dois pontos distintos do plano. O encadeamento de junções infla o custo estimado e dispara uma pesada compilação \textit{just-in-time}. O Neo4j percorre os mesmos vínculos com \texttt{Expand(All)} e \texttt{VarLengthExpand(All)} sobre as arestas \texttt{PARTE\_DE} e \texttt{LOCALIZADA\_EM}, num custo que cresce com os dados efetivamente percorridos, e não com o produto das junções.
 
-O contraste se acentua quando a consulta combina vários eixos de uma vez. Na \texttt{intersetorial/Q05} (\num{2120}\,ms contra \num{265}\,ms), que relaciona educação, saúde e demografia por município, o PostgreSQL compõe um \texttt{Merge Left Join} sobre sucessivas junções, repete a sonda espacial mais de cem mil vezes e compila \num{175} funções em JIT, enquanto o Neo4j encadeia operadores \texttt{Apply} -- um por subtotal -- cada um resolvido por travessia de caminho de comprimento variável (\texttt{VarLengthExpand}). Vale notar que a própria travessia da hierarquia territorial (\texttt{PARTE\_DE*..3}) é uma operação nativa de grafo, que o modelo relacional só consegue reproduzir como uma sequência de junções. Em suma, o grupo de multi-salto é o que melhor evidencia o ganho do modelo de grafos para a análise intersetorial: é justamente nas perguntas que atravessam muitos relacionamentos que o Neo4j mais se destaca.
+O contraste se acentua quando a consulta combina vários eixos de uma vez. Na \texttt{intersetorial/Q05} (\num{2120}\,ms contra \num{265}\,ms), que relaciona educação, saúde e demografia por município, o PostgreSQL compõe um \texttt{Merge Left Join} sobre sucessivas junções, repete a sonda espacial mais de cem mil vezes e compila \num{175} funções em JIT, enquanto o Neo4j encadeia operadores \texttt{Apply} -- um por subtotal -- cada um resolvido por travessia de caminho de comprimento variável (\texttt{VarLengthExpand}). A própria travessia da hierarquia territorial (\texttt{PARTE\_DE*..3}) é uma operação nativa de grafo, que o modelo relacional só consegue reproduzir como uma sequência de junções.
 
 \FloatBarrier
 \subsection{Resultado para Espacial}
@@ -252,7 +252,7 @@ O grupo espacial foi o único em que o PostgreSQL levou vantagem pela média dos
 
 A diferença está num operador que só o PostGIS oferece. Na \texttt{saude/Q26}, o plano do PostgreSQL usa um \texttt{Index Scan} sobre o índice espacial GiST com o operador de vizinhança \texttt{<->} (\texttt{Order By \_geog <-> \_geog}), que devolve o vizinho mais próximo já ordenado por distância, em tempo logarítmico. O Neo4j não dispõe de um operador indexado de vizinho mais próximo: o seu índice espacial (\texttt{POINT INDEX}) acelera apenas consultas por raio ou por caixa envolvente. Sem esse operador, a busca do mais próximo degenera num \texttt{NodeIndexScan} que percorre todos os equipamentos e calcula \texttt{point.distance} para mais de \num{5800000} pares antes de tomar o menor com um \texttt{Top}, o que explica os cerca de \num{18} segundos.
 
-É importante notar que essa desvantagem é específica da busca por proximidade, e não das consultas espaciais em geral. Quando o predicado espacial é um raio fixo – como \enquote{escolas a até \num{3}\,km umas das outras}, na \texttt{ed/Q27} (\num{1745}\,ms contra \num{252}\,ms, com o Neo4j vencendo) –, o índice \texttt{POINT} do Neo4j é plenamente aproveitado (\texttt{NodeIndexSeekByRange} com \texttt{point.distance(...) <= 3000}), enquanto o PostgreSQL ainda paga o custo de um \texttt{Nested Loop Anti Join}, das junções e da compilação \textit{just-in-time}. Em resumo, o modelo relacional só se mostra claramente superior no caso particular do vizinho mais próximo -- a vitória na \texttt{saude/Q27} é praticamente um empate --, graças ao operador indexado \texttt{<->} do PostGIS; para os demais predicados espaciais – contenção e raio –, o modelo de grafos permanece competitivo e, em geral, mais rápido.
+É importante notar que essa desvantagem é específica da busca por proximidade, e não das consultas espaciais em geral. Quando o predicado espacial é um raio fixo – como \enquote{escolas a até \num{3}\,km umas das outras}, na \texttt{ed/Q27} (\num{1745}\,ms contra \num{252}\,ms, com o Neo4j vencendo) –, o índice \texttt{POINT} do Neo4j é plenamente aproveitado (\texttt{NodeIndexSeekByRange} com \texttt{point.distance(...) <= 3000}), enquanto o PostgreSQL ainda paga o custo de um \texttt{Nested Loop Anti Join}, das junções e da compilação \textit{just-in-time}.
 
 Cabe ainda uma ressalva sobre a comparabilidade das consultas espaciais baseadas em distância. No PostgreSQL, elas foram escritas sobre o tipo \texttt{geography} do PostGIS, que calcula distâncias geodésicas sobre o elipsoide WGS-84 \citep{postgis:st-distance}; já o \texttt{point.distance} do Neo4j, para pontos geográficos, emprega uma aproximação esférica da Terra, pela fórmula de \textit{haversine} \citep{neo4j:spatial-functions}. Os dois sistemas, portanto, não computam exatamente a mesma distância, o que produz pequenas divergências no resultado. Na consulta de vizinho mais próximo (\texttt{saude/Q26}), os dois retornam as mesmas \num{4634} unidades de origem, mas a unidade mais próxima escolhida difere em cerca de \num{130} delas, porque os dois bancos calculam a distância de formas ligeiramente diferentes. A diferença é pequena e não altera as conclusões de desempenho, mas convém registrá-la como uma diferença metodológica entre as duas implementações. A divergência tampouco afeta a operação de contenção, a associação de cada equipamento ao setor censitário que o contém (ponto em polígono), usada em diversas consultas para ligar as entidades pontuais ao território, pois ela não envolve cálculo de distância: no PostgreSQL é resolvida pelo predicado \texttt{ST\_Contains} sobre o tipo \texttt{geometry} planar e, no Neo4j, pela navegação da aresta \texttt{LOCALIZADA\_EM}, já materializada.
 
@@ -271,7 +271,73 @@ Em contraste, a memória de trabalho mostrou-se praticamente determinística nos
 Por fim, dois mecanismos reaparecem ao longo das análises. De um lado, nas consultas relacionais mais pesadas, a compilação \textit{just-in-time} do PostgreSQL acrescenta um custo fixo que, em vários casos (por exemplo, \texttt{ed/Q09}, \texttt{ed/Q10} e \texttt{ed/Q12}), chega a dominar o tempo de execução. De outro, as poucas vitórias do PostgreSQL fora do caso espacial vêm, em geral, do mesmo padrão -- um filtro muito seletivo que o planejador aplica cedo, reduzindo o volume de dados antes das junções, enquanto o Neo4j tende a partir de uma varredura de rótulo e a percorrer a hierarquia inteira antes de aplicar o mesmo filtro. A exceção é a \texttt{ed/Q03}, que o PostgreSQL vence porque o custo do plano fica abaixo do limiar da otimização \textit{just-in-time}. A única limitação estrutural do modelo de grafos observada foi a busca por vizinho mais próximo, para a qual o Neo4j não oferece um operador indexado equivalente ao do PostGIS.
 
 \FloatBarrier
-\section{LLM/ Multi-Agente}
+\section{Tradução de linguagem natural para Cypher}
 \label{sec:llm-multiagente-resultados}
 
-Escrever quanto tiver os resultados
+Esta seção avalia o \textit{workflow} da Seção~\ref{sec:text2cypher} sobre as 66 perguntas do Capítulo~\ref{cap:consultas}, cada uma com a sua consulta Cypher de referência. Além do desempenho do \textit{workflow} completo, mede-se o efeito das duas camadas de contexto por ablação, isto é, comparando execuções com e sem cada uma.
+
+\subsection{Configuração dos experimentos}
+\label{subsec:llm-configuracao}
+
+Foram usados os três modelos da Seção~\ref{subsec:escolha-llm}, com as configurações ali descritas. O \texttt{qwen2.5-coder:7b} e o \texttt{llama3.1:8b} foram executados localmente pelo Ollama, com a janela de contexto de 16 mil \textit{tokens}, e o Claude Sonnet 5.5 foi acessado pela API da Anthropic.
+Em todos os cenários, o laço de correção usa os limites do CyVerACT, $k = 5$ e $n = 10$, com o bloqueio de consultas repetidas ligado e a memória do corretor desligada (Seção~\ref{subsec:bloqueio-repeticao}). Cada pergunta é executada uma vez por cenário, e cada execução grava a consulta gerada, o caminho percorrido no \textit{workflow}, o número de correções, os \textit{tokens} consumidos e o tempo total.
+
+Como o uso do Claude é pago, o custo foi medido antes em um piloto com uma pergunta do nível mais difícil (\texttt{intersetorial/12}). Com a Camada A, a chamada custou cerca de US\$~0,01. Sem ela, a primeira chamada, que escreve no \textit{cache} os cerca de 112 mil \textit{tokens} do \textit{prompt} até o fim do esquema, contados pelo Claude, custou US\$~0,28, e as seguintes, que o leem do \textit{cache}, cerca de US\$~0,01 cada. Com esses valores, mesmo no pior caso, em que todas as perguntas usassem as 12 chamadas possíveis, os quatro cenários com o Claude custariam cerca de US\$~50. Para não passar desse valor, o \textit{script} de avaliação soma o custo de cada pergunta e interrompe a execução antes da próxima quando o total do cenário atinge o limite.
+
+\subsection{Métricas}
+\label{subsec:llm-metricas}
+
+% RASCUNHO: revisar
+As métricas seguem as dos trabalhos de referência \citep{androna2026cyveract, macedo2026twolayerrag, piao2026litesql} e as dos \textit{benchmarks} de Text-to-SQL \citep{yu2018spider, li2023bird}. Ficam de fora as medidas de semelhança textual entre a consulta gerada e a de referência usadas pelo CyVerACT, porque duas consultas corretas podem ser escritas de formas bem diferentes.
+
+\begin{itemize}
+  \item \textbf{Consultas válidas} -- a proporção de perguntas em que o \textit{workflow} chega a uma consulta aprovada pelos três validadores do CyVer, a \textit{KG Valid query rate} do CyVerACT.
+  \item \textbf{Execução sem erro} -- a proporção de perguntas em que a consulta aprovada também executa no banco dentro do limite de 60 segundos.
+  \item \textbf{Acerto de execução} (\textit{Execution Accuracy}, EX) -- a proporção de perguntas em que os registros devolvidos coincidem com os da consulta de referência, uma das métricas do Spider e a principal do BIRD \citep{yu2018spider, li2023bird}. Os registros são comparados pelos valores, sem considerar os nomes nem a ordem das colunas, e os números são arredondados a duas casas. A ordem das linhas só conta nas 15 perguntas que pedem ordem ou um ranking, e apenas pela primeira chave de ordenação. Nas demais, os registros são comparados como um conjunto.
+  \item \textbf{Acerto de execução tolerante} -- o mesmo critério, mas aceitando colunas a mais na consulta gerada e tratando como opcionais as colunas de identificação da convenção de saída (município, distrito, setor, código e nome do equipamento), das quais ao menos uma precisa coincidir. Assim, uma resposta certa não é contada como erro só por devolver colunas diferentes das da referência.
+  \item \textbf{Resultado vazio} -- a proporção de perguntas em que a consulta gerada não devolve nenhum registro, embora a de referência devolva, a \textit{Empty Result Rate} de \citet{macedo2026twolayerrag}. É a métrica mais ligada à Camada B, já que um valor de filtro escrito de forma errada tende a produzir um resultado vazio.
+  \item \textbf{Custo} -- o número médio de correções, a proporção de perguntas que recorrem ao recuperador de esquema, os \textit{tokens} de entrada e de saída e o tempo por pergunta.
+\end{itemize}
+
+A validade pelo CyVer não basta para avaliar o \textit{workflow}. Nos testes preliminares, várias consultas aprovadas usavam a propriedade errada ou um filtro com valor inexistente, e devolviam um resultado diferente do esperado, ou nenhum. Por isso o acerto de execução junto da análise da árvore da consulta são as métricas usadas para comparar os cenários.
+
+\subsection{Cenários e ablações}
+\label{subsec:llm-cenarios}
+
+Os cenários avaliados estão na Tabela~\ref{tab:llm-cenarios}. A Camada B é ligada e desligada com os três modelos. A Camada A só é desligada com o Claude, porque, com o esquema completo, cuja lista de propriedades sozinha tem cerca de 84 mil \textit{tokens}, cada chamada aos modelos locais seria muito mais lenta e exigiria muito mais memória no notebook usado (Seção~\ref{subsec:camada-a}). É essa a comparação relevante para avaliar a Camada A, já que, com modelos de contexto grande, enviar o esquema inteiro pode superar a seleção de partes dele \citep{maamari2024deathschemalinking}.
+
+\begin{table}[htb]
+  \centering
+  \caption{Cenários avaliados. A Camada A recupera as propriedades por descrição; sem ela, o gerador recebe todas as propriedades. A Camada B acrescenta ao esquema os valores reais dos nomes citados na pergunta.\label{tab:llm-cenarios}}
+  \begin{tabular}{lccc}
+    \toprule
+    \textbf{Cenário} & \textbf{Modelo} & \textbf{Camada A} & \textbf{Camada B} \\
+    \midrule
+    \texttt{qwen\_rag} & \texttt{qwen2.5-coder:7b} & sim & não \\
+    \texttt{qwen\_rag\_vg} & \texttt{qwen2.5-coder:7b} & sim & sim \\
+    \texttt{llama\_rag} & \texttt{llama3.1:8b} & sim & não \\
+    \texttt{llama\_rag\_vg} & \texttt{llama3.1:8b} & sim & sim \\
+    \texttt{claude\_rag} & Claude & sim & não \\
+    \texttt{claude\_rag\_vg} & Claude & sim & sim \\
+    \texttt{claude\_sem\_rag} & Claude & não & não \\
+    \texttt{claude\_sem\_rag\_vg} & Claude & não & sim \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Como no CyVerACT, o avaliador e o corretor não são retirados, porque formam o laço de correção e, sem eles, o \textit{workflow} se reduziria à geração em uma única etapa. O texto da hierarquia territorial também fica em todos os cenários, porque sem ele as consultas deixam de fora os setores sem bairro (Seção~\ref{subsec:hierarquia-esquema}). Só duas das 66 perguntas citam um lugar pelo nome, de modo que o efeito da Camada B no conjunto todo tende a ser pequeno.
+
+\subsection{Resultados}
+\label{subsec:llm-resultados}
+
+% TODO: preencher depois das execuções. Seguindo os artigos de referência:
+% - Tabela com uma linha por cenário e as métricas da Subseção llm-metricas, com a diferença
+%   de EX em relação ao cenário completo de cada modelo (formato da Tabela 4 do CHESS,
+%   Talaei et al., 2024);
+% - teste de McNemar entre os pares de cenários de cada ablação (como em Macedo et al., 2026),
+%   já que as mesmas 66 perguntas são usadas em todos;
+% - EX por nível de dificuldade (Seção consultas-dificuldade), como na Figura 4 do LitE-SQL;
+% - distribuição da tentativa em que a consulta ficou válida, antes e depois do recuperador
+%   de esquema, como na Figura 5 do CyVerACT;
+% - análise de erros das consultas válidas que erram o resultado (propriedade errada,
+%   hierarquia, valor de filtro, agregação).
