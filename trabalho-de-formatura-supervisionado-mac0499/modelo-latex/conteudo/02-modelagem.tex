@@ -229,7 +229,7 @@ Outra alteração pequena trata da forma da resposta. Os dois \textit{prompts} p
     Memória do corretor & \ref{subsec:bloqueio-repeticao} & \texttt{MAX\_TENTATIVAS\_MEMORIA} & 0 (desligada) \\
     Execução no banco & \ref{subsec:cyveract} & \texttt{TIMEOUT\_EXECUCAO} & 60 s \\
     Limpeza da resposta & \ref{subsec:cyveract} & -- & sempre \\
-    Exemplos no \textit{prompt} & \ref{subsec:exemplos-prompt} & \texttt{USAR\_EXEMPLOS} & desligada \\
+    Exemplos no \textit{prompt} & \ref{subsec:exemplos-prompt} & \texttt{USAR\_EXEMPLOS} & ligada \\
     \bottomrule
   \end{tabular}
 \end{table}
@@ -443,7 +443,7 @@ Também foi implementada uma memória das tentativas, inspirada no Reflexion \ci
 \subsection{Exemplos resolvidos no \textit{prompt}}
 \label{subsec:exemplos-prompt}
 
-O CyVerACT gera as consultas sem exemplos resolvidos (\textit{zero-shot}). Nos modelos locais, os erros que restaram estão sobretudo na estrutura da consulta, como o nível de agregação, o número de saltos na hierarquia e a forma das consultas espaciais. Por isso, foi acrescentada a opção de incluir no \textit{prompt} do gerador alguns pares de pergunta e consulta resolvidos. Em um cenário de domínio único, como o deste trabalho, \citet{chang2023promptllm} observam que o desempenho cresce com o número de exemplos do mesmo banco. Escolher os exemplos pela semelhança com a pergunta corresponde à camada estrutural de \citet{macedo2026twolayerrag}, que recupera consultas já validadas parecidas com a pergunta.
+O CyVerACT gera as consultas sem exemplos resolvidos (\textit{zero-shot}). Nos modelos locais, os erros que restaram estão sobretudo na estrutura da consulta, como o nível de agregação, o número de saltos na hierarquia e a forma das consultas espaciais. Por isso, o \textit{prompt} do gerador passou a incluir alguns pares de pergunta e consulta resolvidos. Em um cenário de domínio único, como o deste trabalho, \citet{chang2023promptllm} observam que o desempenho cresce com o número de exemplos do mesmo banco. Escolher os exemplos pela semelhança com a pergunta corresponde à camada estrutural de \citet{macedo2026twolayerrag}, que recupera consultas já validadas parecidas com a pergunta.
 
 O conjunto tem 35 exemplos, escritos a partir do esquema do grafo e do dicionário das propriedades, sem consultar as perguntas do Capítulo~\ref{cap:consultas}, para não haver vazamento do gabarito, e cada consulta foi validada no Neo4j. Eles cobrem os padrões de consulta do domínio, como agregações em cada nível territorial, filtros por limiar, ausência de equipamentos, proporções e consultas espaciais, e seguem a mesma convenção de saída das consultas de referência. Para cada pergunta, os seis exemplos mais parecidos com ela são buscados no Chroma, numa coleção própria, com o mesmo modelo de \textit{embedding} da Camada A. Eles entram entre o esquema e a pergunta, no formato de \citet{chang2023promptllm} (\texttt{Question:} seguida de \texttt{Cypher statement:}), do menos para o mais parecido, de modo que o mais parecido fica junto da pergunta. Apenas o gerador recebe os exemplos.
 
