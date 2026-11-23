@@ -8,14 +8,29 @@
 
 % TODO
 
-\section{Banco de dados em grafos}
+\section{Resumo}
+\label{sec:concl-resumo}
 
-% TODO
+Este trabalho propôs e avaliou duas mudanças para a plataforma CulturaEduca.cc. A primeira foi transpor os dados do estado de São Paulo, hoje em um banco relacional, para um grafo de propriedades no Neo4j. O esquema tem 16 tipos de nó, organizados em três grupos – a hierarquia territorial do IBGE, os equipamentos públicos de educação e saúde e os perfis do Censo – e três tipos de aresta, e a carga foi feita por um processo de ETL a partir do PostgreSQL (Capítulo~\ref{cap:metodologia}). Para comparar os dois modelos, foi montado um conjunto de 66 consultas analíticas nos eixos de educação, saúde e intersetorial, escritas em SQL e em Cypher, com os resultados das duas versões conferidos (Capítulo~\ref{cap:consultas}), e o desempenho de cada uma foi medido nos dois bancos (Seção~\ref{sec:performance-postgresql-neo4j}).
+
+A segunda mudança foi uma interface de consulta em linguagem natural, que traduz perguntas em português para Cypher (Seção~\ref{sec:text2cypher}). Ela foi construída sobre o CyVerACT, um \textit{workflow} que gera a consulta, a valida com o CyVer e a corrige em laço, e adaptada aos dados da plataforma. A Camada A recupera as propriedades pela descrição, já que os seus nomes não dizem nada ao modelo, e a Camada B leva ao modelo os nomes de lugares e equipamentos como estão gravados no grafo. Também foram acrescentados ao esquema o caminho da hierarquia territorial e exemplos resolvidos parecidos com a pergunta, e ao laço de correção, o bloqueio de consultas repetidas. O \textit{workflow} é avaliado com dois modelos abertos executados localmente e com o Claude.
+
+% TODO: complementar com os resultados do Text2Cypher
+
+
+\section{Banco de dados em grafos}
+\label{sec:concl-bd-em-grafos}
+
+O Neo4j foi mais rápido do que o PostgreSQL em 53 das 66 consultas, e a vantagem cresceu com a quantidade de relacionamentos percorridos – pela mediana das medianas de cada grupo, de quase um empate nas consultas de filtro a cerca de 3 vezes nas de agregação, 6 nas de anti-junção e 10 nas de multi-salto (Seção~\ref{subsec:performance-geral}). O resultado é coerente com a forma como cada modelo representa os relacionamentos. No grafo, a ligação entre um setor, o seu distrito e as escolas que ele contém já está gravada como aresta e é percorrida diretamente, enquanto o banco relacional precisa reconstruí-la a cada consulta, por junções e, no caso dos equipamentos, por uma contenção espacial. Para as análises territoriais da plataforma, que cruzam a hierarquia do IBGE com os equipamentos e os perfis do Censo, essa é a operação mais frequente.
+
+A vantagem, porém, não foi geral. O PostgreSQL venceu, em geral, as consultas em que um filtro muito seletivo reduz cedo o volume de dados, e sobretudo a busca do vizinho mais próximo, em que o operador indexado do PostGIS foi cerca de 28 vezes mais rápido (Seção~\ref{subsec:performance-espacial}). O Neo4j também ficou limitado às funções espaciais nativas, sem operações sobre polígonos, já que a biblioteca Neo4j Spatial não pôde ser instalada na versão usada (Seção~\ref{subsec:limitacao-espacial}). Por fim, os tempos do Neo4j variaram bem mais entre repetições do que os do PostgreSQL, embora essa variação não tenha anulado a sua vantagem na maioria dos grupos (Seção~\ref{subsec:performance-observacoes}). Na prática, os dois modelos se complementam. O grafo é a melhor escolha para as consultas que percorrem a hierarquia territorial e cruzam os eixos, e o banco relacional, com o PostGIS, continua mais adequado para as operações geométricas e de proximidade.
 
 \section{Consulta em linguagem natural}
+\label{sec:concl-consulta-ling-natural}
 
 % TODO
 
 \section{Limitações}
+\label{sec:concl-limitacoes}
 
 % TODO
