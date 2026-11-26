@@ -7,10 +7,22 @@
 
 Este capítulo descreve onde ferramentas de inteligência artificial generativa foram usadas na produção deste trabalho. Ele não trata dos modelos de linguagem que são objeto de estudo do Text-to-Cypher (Seção~\ref{subsec:escolha-llm}), cujo uso faz parte do método e está descrito nos capítulos anteriores.
 
-\section{Quais modelos foram utilizados}
+\subsection*{Quais modelos foram utilizados}
 
-% TODO
+Foram usados dois assistentes baseados em modelos de linguagem: o Gemini~4 Hydrogen, do Google, e o Claude Sonnet~4.6, da Anthropic. Em todos os casos descritos a seguir, o que foi produzido com eles foi lido, conferido e, quando necessário, corrigido pela autora, que é responsável pelo conteúdo final. As decisões de modelagem, a escolha das métricas e a análise dos resultados são da autora.
 
-\section{Onde a IA foi utilizada nesse trabalho}
+\subsection*{Onde a IA foi utilizada nesse trabalho}
 
-% TODO
+A IA foi usada em quatro tarefas de apoio, descritas nas subseções abaixo.
+
+\subsubsection*{Revisão ortográfica do texto}
+
+O texto da monografia foi escrito pela autora e revisado com o auxílio dos assistentes, que apontaram erros de ortografia, de concordância e de pontuação e sugeriram formas mais claras para algumas frases.
+
+\subsubsection*{Escrita das consultas de exemplo utilizadas no \textit{workflow} adaptado}
+
+Os 35 exemplos resolvidos que o gerador recebe no \textit{prompt} (Seção~\ref{subsec:exemplos-prompt}) foram escritos com o auxílio dos assistentes, a partir do esquema do grafo e do dicionário das propriedades. Para não favorecer o \textit{workflow} na avaliação, as perguntas do Capítulo~\ref{cap:consultas} não foram usadas nessa etapa. Cada consulta foi executada no Neo4j para confirmar que é válida e que devolve o resultado esperado, e todas seguem a mesma convenção de saída das consultas de referência.
+
+\subsubsection*{Escrita do \textit{script} de avaliação dos resultados do workflow}
+
+Os \textit{scripts} que executam o \textit{workflow} nos cenários de avaliação e comparam as consultas geradas com as de referência foram escritos com o auxílio dos assistentes. As métricas e as regras de comparação, como a ordem pela primeira chave de ordenação e as colunas que cada pergunta pede, foram definidas pela autora a partir dos trabalhos de referência (Seção~\ref{subsec:llm-metricas}). Para conferir o código, foram escritos casos de teste com resultados conhecidos, e as comparações foram verificadas manualmente em perguntas reais da avaliação.
