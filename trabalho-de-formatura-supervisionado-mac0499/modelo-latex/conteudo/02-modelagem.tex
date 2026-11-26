@@ -234,8 +234,13 @@ Outra alteração pequena trata da forma da resposta. Os dois \textit{prompts} p
   \end{tabular}
 \end{table}
 
-** TODO: figura do fluxo do workflow adaptado 
-% TODO: figura do fluxo do workflow adaptado
+A Figura~\ref{fig:workflow-adaptado} mostra o fluxo com essas modificações. O esquema é montado pela Camada A ou, sem ela, com todas as propriedades, e a Camada B, quando ligada, acrescenta os nomes do grafo antes do gerador. Logo após a montagem do esquema, há a adição dos $6$ exemplos que mais se parecem com a pergunta enviada pelo usuário. No laço de correção, a primeira decisão é se há erros: sem erros, a consulta vai para o executor. Com erros, uma consulta do corretor idêntica a uma tentativa anterior desvia para o recuperador de esquema, ou encerra o fluxo se ele já foi usado (Seção~\ref{subsec:bloqueio-repeticao}), e as demais seguem os limites $k$ e $n$ do CyVerACT.
+
+\begin{figure}[htb]
+  \centering
+  \includegraphics[width=\textwidth]{figuras/workflow_adaptado.pdf}
+  \caption{Fluxo do \textit{workflow} adaptado do CyVerACT, com as Camadas A e B, o executor e o bloqueio de consultas repetidas.\label{fig:workflow-adaptado}}
+\end{figure}
 
 \subsection{Camada A: recuperação das propriedades por descrição}
 \label{subsec:camada-a}
