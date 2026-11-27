@@ -1,0 +1,33 @@
+%!TeX root=../tese.tex
+%("dica" para o editor de texto: este arquivo é parte de um documento maior)
+% para saber mais: https://tex.stackexchange.com/q/78101
+
+% RASCUNHO: revisar
+\chapter{Cálculo do acerto de execução}
+\label{ap:metricas}
+
+Este apêndice detalha como é calculado o acerto de execução da Seção~\ref{subsec:llm-metricas}, nas versões estrita e tolerante. As duas comparam os registros da consulta gerada com os da consulta de referência da mesma pergunta e são calculadas sem chamar nenhum modelo de linguagem, a partir dos registros gravados durante a avaliação. A consulta de referência é executada uma única vez no Neo4j, em uma sessão de leitura, e os seus registros são guardados para todos os cenários.
+
+\section{Normalização dos valores}
+
+Antes da comparação, os registros de cada consulta são convertidos em uma lista de tuplas, uma por linha, com os valores das colunas e sem os seus nomes. Os números são arredondados a duas casas decimais, de modo que \texttt{7}, \texttt{7.0} e \texttt{7.004} se tornam iguais, e as listas, como as produzidas por um \texttt{collect}, são ordenadas, já que o Cypher não garante a ordem dos seus elementos.
+
+\section{Comparação estrita}
+
+A comparação usa a função \texttt{result\_eq} do CypherBench \citep{feng2024cypherbench}, que adapta ao Neo4j o código do \textit{test-suite-sql-eval} \citep{zhong2020testsuite}. Os dois resultados precisam ter o mesmo número de linhas e de colunas. A função procura, então, uma permutação das colunas do resultado gerado que o torne igual ao de referência quando as linhas são comparadas como um multiconjunto, isto é, sem considerar a ordem, mas contando as linhas repetidas. Como as colunas são casadas pelos valores, e não pelos nomes, uma consulta que devolve \texttt{(total, municipio)} no lugar de \texttt{(municipio, qtd\_escolas)} é considerada correta se os valores coincidirem. Com mais de três colunas, a função sorteia vinte linhas do resultado gerado e descarta as permutações incompatíveis com elas antes de testar as demais, o que evita enumerar todas as permutações sem descartar a correta.
+
+\section{Regra da ordem}
+
+A ordem das linhas só é considerada nas 15 perguntas cuja consulta de referência ordena o resultado final, com um \texttt{ORDER BY} depois do último \texttt{RETURN}, isto é, as que pedem uma ordenação ou um \textit{ranking}. Um \texttt{ORDER BY} dentro de uma subconsulta, antes do \texttt{RETURN} final, não conta. Nessas perguntas, além da igualdade como multiconjunto, a sequência de valores da primeira chave de ordenação da referência precisa aparecer, na mesma ordem, em alguma coluna do resultado gerado. Assim, linhas empatadas nessa chave podem vir em qualquer ordem, o que evita contar como erro um desempate feito por outro critério.
+
+\section{Comparação tolerante}
+
+A comparação estrita exige que a consulta gerada devolva exatamente as colunas da referência. A tolerante aceita três diferenças nas colunas que não mudam a resposta à pergunta:
+
+\begin{itemize}
+  \item \textbf{Colunas a mais}: a consulta gerada pode devolver colunas que a referência não tem. Para cada coluna da referência, procura-se uma coluna do resultado gerado com os mesmos valores, e as demais são ignoradas. As linhas, restritas a essas colunas, são então comparadas como multiconjunto, como na versão estrita;
+  \item \textbf{Colunas de identificação a menos}: as colunas que só identificam cada linha (município, distrito, subdistrito, bairro, setor e o código e o nome do equipamento) podem faltar, desde que ao menos uma esteja presente. Uma escola, por exemplo, fica identificada pelo código, sem o município e o distrito. Para isso, a referência é comparada com cada combinação dessas colunas, da maior para a menor, e a resposta é aceita se alguma coincidir. A combinação vazia nunca é testada, para que uma lista de totais por município não seja aceita sem o nome do município;
+  \item \textbf{Colunas de apoio a menos}: as colunas que a pergunta não pede, como um total intermediário ou o valor usado em um filtro, são retiradas da referência antes da comparação. As colunas que cada pergunta pede foram marcadas a partir apenas do texto da pergunta: uma coluna é essencial se a pergunta pede aquele valor ou ordena por ele.
+\end{itemize}
+
+Na pergunta ``Quais escolas não possuem esgoto ligado à rede pública nem fossa séptica?'', por exemplo, a consulta de referência devolve seis colunas -- município, distrito, setor, código e nome da escola e a rede de ensino --, e a do \texttt{qwen2.5-coder:7b}, apenas o código e o nome. As duas devolvem as mesmas 236 escolas. A comparação estrita conta a resposta como errada, pelo número de colunas. Na tolerante, a rede de ensino é uma coluna de apoio, já que a pergunta não a pede, e, entre as colunas de identificação, o código e o nome bastam, de modo que a resposta é considerada correta.
