@@ -287,19 +287,19 @@ Como o uso do Claude é pago, o custo foi medido antes em um piloto com uma perg
 \subsection{Métricas}
 \label{subsec:llm-metricas}
 
-% RASCUNHO: revisar
 As métricas seguem as dos trabalhos de referência \citep{androna2026cyveract, macedo2026twolayerrag, piao2026litesql} e as dos \textit{benchmarks} de Text-to-SQL \citep{yu2018spider, li2023bird}. Ficam de fora as medidas de semelhança textual entre a consulta gerada e a de referência usadas pelo CyVerACT, porque duas consultas corretas podem ser escritas de formas bem diferentes.
 
 \begin{itemize}
   \item \textbf{Consultas válidas} -- a proporção de perguntas em que o \textit{workflow} chega a uma consulta aprovada pelos três validadores do CyVer, a \textit{KG Valid query rate} do CyVerACT.
   \item \textbf{Execução sem erro} -- a proporção de perguntas em que a consulta aprovada também executa no banco dentro do limite de 60 segundos.
-  \item \textbf{Acerto de execução} (\textit{Execution Accuracy}, EX) -- a proporção de perguntas em que os registros devolvidos coincidem com os da consulta de referência, uma das métricas do Spider e a principal do BIRD \citep{yu2018spider, li2023bird}. Os registros são comparados pelos valores, sem considerar os nomes nem a ordem das colunas, e os números são arredondados a duas casas. A ordem das linhas só conta nas 15 perguntas que pedem ordem ou um ranking, e apenas pela primeira chave de ordenação. Nas demais, os registros são comparados como um conjunto.
-  \item \textbf{Acerto de execução tolerante} -- o mesmo critério, mas aceitando colunas a mais na consulta gerada e tratando como opcionais as colunas de identificação da convenção de saída (município, distrito, setor, código e nome do equipamento), das quais ao menos uma precisa coincidir. Assim, uma resposta certa não é contada como erro só por devolver colunas diferentes das da referência.
+  \item \textbf{Acerto de execução} (\textit{Execution Accuracy}, EX) -- a proporção de perguntas em que os registros devolvidos coincidem com os da consulta de referência, uma das métricas do Spider e a principal do BIRD \citep{yu2018spider, li2023bird}. A comparação é a do CypherBench \citep{feng2024cypherbench}, que adapta ao Neo4j a do \textit{test-suite-sql-eval} \citep{zhong2020testsuite}: os registros são comparados pelos valores, sem considerar os nomes nem a ordem das colunas. A ordem das linhas só conta nas 15 perguntas que pedem uma ordenação ou um \textit{ranking}, e apenas pela primeira chave de ordenação.
+  \item \textbf{Acerto de execução tolerante} -- o mesmo critério, mas aceitando colunas a mais na consulta gerada, tratando como opcionais as colunas de identificação da convenção de saída (município, distrito, subdistrito, bairro, setor e o código e o nome do equipamento), das quais ao menos uma precisa estar presente, e desconsiderando as colunas de apoio da referência, que a pergunta não pede, como um total intermediário. Assim, uma resposta certa não é contada como erro só por devolver colunas diferentes das da referência.
   \item \textbf{Resultado vazio} -- a proporção de perguntas em que a consulta gerada não devolve nenhum registro, embora a de referência devolva, a \textit{Empty Result Rate} de \citet{macedo2026twolayerrag}. É a métrica mais ligada à Camada B, já que um valor de filtro escrito de forma errada tende a produzir um resultado vazio.
+  \item \textbf{Tipo de erro} -- a classificação das perguntas erradas pelo acerto tolerante em dois grupos. O erro é de \textbf{recuperação} quando alguma propriedade usada pela consulta de referência não estava no esquema que o modelo recebeu, de modo que ele não tinha como acertar, e de \textbf{formulação} quando todas estavam e o modelo errou ao usá-las. Se o recuperador de esquema foi acionado, considera-se o esquema montado por ele.
   \item \textbf{Custo} -- o número médio de correções, a proporção de perguntas que recorrem ao recuperador de esquema, os \textit{tokens} de entrada e de saída e o tempo por pergunta.
 \end{itemize}
 
-A validade pelo CyVer não basta para avaliar o \textit{workflow}. Nos testes preliminares, várias consultas aprovadas usavam a propriedade errada ou um filtro com valor inexistente, e devolviam um resultado diferente do esperado, ou nenhum. Por isso o acerto de execução junto da análise da árvore da consulta são as métricas usadas para comparar os cenários.
+A validade pelo CyVer não basta para avaliar o \textit{workflow}. Nos testes preliminares, várias consultas aprovadas usavam a propriedade errada ou um filtro com valor inexistente, e devolviam um resultado diferente do esperado, ou nenhum. Por isso, os cenários são comparados pelo acerto de execução, acompanhado do tipo de erro e de uma análise das consultas erradas. Como todos os cenários respondem às mesmas perguntas, as diferenças entre dois cenários são descritas também pelo número de perguntas acertadas apenas por um deles. O cálculo do acerto de execução está detalhado no Apêndice~\ref{ap:metricas}.
 
 \subsection{Cenários e ablações}
 \label{subsec:llm-cenarios}
@@ -330,14 +330,111 @@ Como no CyVerACT, o avaliador e o corretor não são retirados, porque formam o 
 \subsection{Resultados}
 \label{subsec:llm-resultados}
 
-% TODO: preencher depois das execuções. Seguindo os artigos de referência:
-% - Tabela com uma linha por cenário e as métricas da Subseção llm-metricas, com a diferença
-%   de EX em relação ao cenário completo de cada modelo (formato da Tabela 4 do CHESS,
-%   Talaei et al., 2024);
-% - teste de McNemar entre os pares de cenários de cada ablação (como em Macedo et al., 2026),
-%   já que as mesmas 66 perguntas são usadas em todos;
-% - EX por nível de dificuldade (Seção consultas-dificuldade), como na Figura 4 do LitE-SQL;
-% - distribuição da tentativa em que a consulta ficou válida, antes e depois do recuperador
-%   de esquema, como na Figura 5 do CyVerACT;
-% - análise de erros das consultas válidas que erram o resultado (propriedade errada,
-%   hierarquia, valor de filtro, agregação).
+A Tabela~\ref{tab:llm-resultados} resume os oito cenários. Os dois modelos locais chegaram a uma consulta válida em 80\% a 86\% das perguntas, mas acertaram o resultado em apenas 11\% (\texttt{llama3.1:8b}) e 17\% (\texttt{qwen2.5-coder:7b}) delas, pelo acerto tolerante. A diferença entre os dois é pequena: 7 perguntas foram acertadas só pelo \texttt{qwen2.5-coder:7b} e 3 só pelo \texttt{llama3.1:8b}, o que não basta para apontar um deles como melhor. O Claude, por sua vez, chegou a uma consulta aprovada pelo CyVer e executada sem erro em todas as perguntas, e acertou o resultado em 56\% delas com a Camada A e em 71\% sem ela. Mesmo com a Camada A, ele acertou 29 perguntas que o \texttt{qwen2.5-coder:7b} errou, enquanto o contrário ocorreu em apenas 3.
+
+\begin{table}[htb]
+  \centering
+  \caption{Resultados por cenário, sobre as 66 perguntas. As proporções estão em porcentagem. As correções e o tempo são médias por pergunta, e o custo é o total do cenário.\label{tab:llm-resultados}}
+  \footnotesize
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{lrrrrrrrr}
+    \toprule
+    \textbf{Cenário} & \textbf{Válidas} & \textbf{Exec.} & \textbf{EX} & \textbf{EX tol.} & \textbf{Vazio} & \textbf{Correções} & \textbf{Tempo (s)} & \textbf{Custo (US\$)} \\
+    \midrule
+    \texttt{qwen\_rag}            & 86  & 79  & 6  & 17 & 9 & 0,97 & 618 & -- \\
+    \texttt{qwen\_rag\_vg}        & 86  & 79  & 6  & 17 & 9 & 1,08 & 577 & -- \\
+    \texttt{llama\_rag}           & 80  & 76  & 3  & 11 & 8 & 1,61 & 731 & -- \\
+    \texttt{llama\_rag\_vg}       & 82  & 76  & 3  & 11 & 6 & 1,53 & 701 & -- \\
+    \texttt{claude\_rag}          & 100 & 100 & 11 & 56 & 2 & 0,14 & 4   & 1,06 \\
+    \texttt{claude\_rag\_vg}      & 100 & 100 & 11 & 55 & 3 & 0,23 & 6   & 1,10 \\
+    \texttt{claude\_sem\_rag}     & 100 & 100 & 18 & 71 & 2 & 0,02 & 4   & 1,64 \\
+    \texttt{claude\_sem\_rag\_vg} & 100 & 100 & 15 & 70 & 2 & 0,02 & 6   & 1,64 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+A distância entre o acerto estrito e o tolerante é grande, sobretudo no Claude, que passa de 11\% para 56\% com a Camada A. Como as duas versões diferem apenas no tratamento das colunas, essa distância corresponde a respostas que encontram os registros certos, mas não devolvem exatamente as colunas da consulta de referência, como o distrito de cada setor ou o valor usado em um filtro. O acerto estrito penaliza, portanto, o formato da resposta, e o tolerante indica melhor se a pergunta foi respondida. Por isso, a análise a seguir usa o acerto tolerante.
+
+Sem a Camada A, o acerto do Claude passou de 56\% para 71\%, com 14 perguntas acertadas apenas sem a camada e 4 apenas com ela. O tipo de erro explica essa diferença. Com a Camada A, 20 dos 29 erros são de recuperação, isto é, alguma propriedade usada pela consulta de referência não estava entre as recuperadas, e o modelo não tinha como acertar. Sem ela, o esquema contém todas as propriedades, os erros de recuperação desaparecem e o modelo aproveita o esquema completo, como observado por \citet{maamari2024deathschemalinking} para modelos com contexto grande. O custo dessa escolha foi pequeno: mesmo com cerca de 115 mil \textit{tokens} de entrada por chamada, contra cerca de 5,5 mil com a Camada A, o \textit{cache} de \textit{prompt} manteve cada cenário sem a camada em cerca de US\$~1,60.
+
+A Camada B não alterou o acerto em nenhum dos três modelos. Com os modelos locais, as perguntas acertadas foram exatamente as mesmas com e sem a camada, e, com o Claude, no máximo três perguntas mudaram em cada sentido. O resultado é coerente com o conjunto de perguntas, em que apenas duas citam um lugar pelo nome, e esses nomes já aparecem nelas como estão gravados no grafo. O resultado vazio, a métrica mais ligada à Camada B, também foi raro em todos os cenários, entre 2\% e 9\% das perguntas, o que deixou pouco espaço para a camada atuar. As diferenças no acerto estrito e no número de correções também são pequenas.
+
+A taxa acerto cai com a dificuldade das perguntas nos modelos locais, e bem menos no Claude (Tabela~\ref{tab:llm-dificuldade}). Os dois modelos locais acertaram quatro das cinco perguntas fáceis, mas praticamente nenhuma das difíceis e extras. O Claude manteve um acerto entre 46\% e 91\% em todos os níveis, e, sem a Camada A, teve o melhor resultado justamente nas perguntas extras.
+
+\begin{table}[htb]
+  \centering
+  \caption{Acerto de execução tolerante (\%) por nível de dificuldade, nos cenários sem a Camada B. Entre parênteses, o número de perguntas de cada nível.\label{tab:llm-dificuldade}}
+  \small
+  \begin{tabular}{lrrrr}
+    \toprule
+    \textbf{Cenário} & \textbf{Fácil (5)} & \textbf{Média (22)} & \textbf{Difícil (28)} & \textbf{Extra (11)} \\
+    \midrule
+    \texttt{qwen\_rag}        & 80 & 27 & 4  & 0  \\
+    \texttt{llama\_rag}       & 80 & 14 & 0  & 0  \\
+    \texttt{claude\_rag}      & 80 & 59 & 46 & 64 \\
+    \texttt{claude\_sem\_rag} & 60 & 77 & 61 & 91 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+O recorte por tipo de operação, o mesmo usado na comparação de desempenho (Seção~\ref{subsec:performance-geral}), aponta na mesma direção (Tabela~\ref{tab:llm-operacao}). Os modelos locais não acertaram nenhuma das consultas de anti-junção nem de multi-salto, justamente as que mais exploram a estrutura do grafo, por exigirem a ausência de um vínculo ou a travessia de vários níveis da hierarquia. O Claude acertou entre 43\% e 83\% das consultas em todos os tipos. Como alguns grupos têm poucas consultas, como as seis espaciais, essas diferenças indicam uma tendência, e não um resultado conclusivo para cada tipo.
+
+\begin{table}[htb]
+  \centering
+  \caption{Acerto de execução tolerante (\%) por tipo de operação, nos cenários sem a Camada B. Entre parênteses, o número de consultas de cada tipo.\label{tab:llm-operacao}}
+  \small
+  \setlength{\tabcolsep}{5pt}
+  \begin{tabular}{lrrrrr}
+    \toprule
+    \textbf{Cenário} & \textbf{Filtro (12)} & \textbf{Agregação (30)} & \textbf{Anti-junção (8)} & \textbf{Multi-salto (10)} & \textbf{Espacial (6)} \\
+    \midrule
+    \texttt{qwen\_rag}        & 17 & 27 & 0  & 0  & 17 \\
+    \texttt{llama\_rag}       & 42 & 7  & 0  & 0  & 0  \\
+    \texttt{claude\_rag}      & 75 & 43 & 62 & 60 & 67 \\
+    \texttt{claude\_sem\_rag} & 67 & 70 & 62 & 80 & 83 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Os modelos locais também dependeram mais do laço de correção. O \texttt{qwen2.5-coder:7b} teve a consulta aprovada na primeira tentativa em 36 perguntas, após correções em 11 e apenas após o recuperador de esquema em 10, sem chegar a uma consulta válida nas 9 restantes. Para o \texttt{llama3.1:8b}, esses números foram 32, 13, 8 e 13, respectivamente. O Claude teve a consulta aprovada na primeira tentativa em 57 perguntas com a Camada A e em 65 sem ela, e o recuperador de esquema foi acionado uma única vez, com a Camada A. O tempo por pergunta dos modelos locais, entre cerca de 580 e 730 segundos, reflete sobretudo a execução sem GPU (Seção~\ref{subsec:hardware}), e por isso não é comparado com o do Claude, de 4 a 6 segundos, obtido pela API.
+
+\subsection{Análise dos erros}
+\label{subsec:llm-erros}
+
+Para entender o que separa os modelos, cada pergunta errada nos quatro cenários sem a Camada B foi examinada, comparando a consulta gerada com a de referência e os seus registros, e classificada pela causa principal do erro. A Tabela~\ref{tab:llm-erros} resume as categorias mais frequentes.
+
+\begin{table}[htb]
+  \centering
+  \caption{Causa principal dos erros pelo acerto de execução tolerante, nos cenários sem a Camada B. Em \enquote{outras} estão o caminho errado na hierarquia territorial, a multiplicação de linhas, a interpretação diferente da pergunta, a ordem das linhas, o padrão do grafo, a parte espacial e o tratamento de valores nulos.\label{tab:llm-erros}}
+  \small
+  \begin{tabular}{lrrrr}
+    \toprule
+    \textbf{Causa} & \texttt{qwen\_rag} & \texttt{llama\_rag} & \texttt{claude\_rag} & \texttt{claude\_sem\_rag} \\
+    \midrule
+    Propriedade errada     & 21 & 18 & 18 & 8  \\
+    Consulta não executada & 14 & 16 & 0  & 0  \\
+    Filtro                 & 12 & 12 & 4  & 4  \\
+    Agregação              & 5  & 8  & 2  & 1  \\
+    Outras                 & 3  & 5  & 5  & 6  \\
+    \midrule
+    Total                  & 55 & 59 & 29 & 19 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+A causa mais comum, em todos os cenários, é a propriedade errada, que tem duas origens diferentes. Com a Camada A, ela costuma ser consequência da recuperação: em 16 dos 18 casos do Claude, a propriedade certa não estava no esquema, e o modelo usou a mais parecida que encontrou. Na pergunta sobre setores com domicílios sem banheiro de uso exclusivo (\texttt{ed/Q23}), por exemplo, a variável \texttt{v00495} não foi recuperada, e o Claude usou a \texttt{v00493}, de domicílios com nove ou mais banheiros, devolvendo 11 setores em vez de 156. Sem a Camada A, a propriedade certa está sempre no esquema, e os erros passam a ser escolhas entre variáveis de significado próximo. Para identificar as escolas que oferecem creche (\texttt{ed/Q05} e \texttt{ed/Q26}), por exemplo, o Claude usou o indicador de matrícula na etapa (\texttt{in\_inf\_cre}), enquanto a referência usa o número de turmas (\texttt{qt\_tur\_inf\_cre}); e, ao contar os idosos (\texttt{saude/Q06}), considerou apenas a faixa de 70 anos ou mais (\texttt{v01041}), sem somar a de 60 a 69 anos (\texttt{v01040}).
+
+Os modelos locais erram, além disso, na própria construção da consulta. Das 30 consultas que não chegaram a executar, cerca de um terço lê uma variável do Censo direto no setor censitário, e não no nó de perfil em que ela está, o que o CyVer reprova, e outro terço tem erros de sintaxe que o laço de correção não resolveu. Entre os erros de filtro, aparece com frequência uma condição escrita dentro de um \texttt{OPTIONAL MATCH}, onde ela deixa de filtrar. O Programa~\ref{lst:erro-optional} mostra a consulta do \texttt{llama3.1:8b} para a pergunta \texttt{ed/Q07}, sobre escolas públicas de Ensino Médio diurno em setores com pelo menos um domicílio com responsável indígena.
+
+\begin{lstlisting}[style=trecho, escapeinside={(*@}{@*)}, caption={Consulta gerada pelo \texttt{llama3.1:8b} para a \texttt{ed/Q07}, em que a condição sobre os responsáveis indígenas, dentro do \texttt{OPTIONAL MATCH}, não filtra as escolas.}, label={lst:erro-optional}]
+MATCH (e:Escola)-[:LOCALIZADA_EM]->(s:SetorCensitario)
+      -[:PARTE_DE*3..4]->(m:Municipio)
+WHERE e.tp_dependencia IN [1, 2, 3] AND e.qt_tur_med > 0 AND e.in_diurno = true
+(*@\textbf{OPTIONAL MATCH}@*) (s)-[:TEM_PERFIL]->(p:PerfilDomiciliosParte2)
+WHERE p.v00094 > 0    // responsáveis indígenas: não remove nenhuma escola
+RETURN e.id_aparelho AS codigo, e.nm_aparelho AS escola
+\end{lstlisting}
+
+Diferentemente do \texttt{MATCH}, o \texttt{OPTIONAL MATCH} mantém a linha mesmo quando o padrão não é encontrado, preenchendo a parte ausente com nulos, de forma equivalente a um \texttt{LEFT JOIN} em SQL. Assim como a condição de um \texttt{LEFT JOIN} escrita na cláusula \texttt{ON}, o \texttt{WHERE} que acompanha o \texttt{OPTIONAL MATCH} restringe apenas o padrão opcional, e não as linhas do resultado. A escola permanece no resultado mesmo em setores sem nenhum responsável indígena, e a consulta devolve todas as 4040 escolas públicas com Ensino Médio diurno, em vez das 47 esperadas. A variável usada, \texttt{v00094}, é a mesma da consulta de referência, ou seja, o modelo dispunha da informação necessária e errou ao compor a consulta. Como esses erros não dependem do esquema recebido, eles sugerem que, para modelos desse porte, o limite está na capacidade do próprio modelo de escrever a consulta.
+
+Por fim, mesmo o acerto tolerante subestima o Claude. Nove das respostas contadas como erradas nos dois cenários do Claude são defensáveis. Algumas interpretam a pergunta de outra forma, devolvendo um total geral em vez de um total por distrito ou mantendo os distritos com zero escolas; outras apresentam os valores em colunas em vez de linhas, ou deixam no topo da ordenação os setores sem o dado do Censo; e há as que usam uma variável equivalente em conceito, mas com valores ligeiramente diferentes no Censo. Se fossem contadas como certas, o acerto do Claude chegaria a 64\% com a Camada A e a 77\% sem ela.

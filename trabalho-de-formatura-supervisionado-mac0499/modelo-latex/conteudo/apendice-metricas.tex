@@ -10,7 +10,7 @@ Este apêndice detalha como é calculado o acerto de execução da Seção~\ref{
 
 \section{Normalização dos valores}
 
-Antes da comparação, os registros de cada consulta são convertidos em uma lista de tuplas, uma por linha, com os valores das colunas e sem os seus nomes. Os números são arredondados a duas casas decimais, de modo que \texttt{7}, \texttt{7.0} e \texttt{7.004} se tornam iguais, e as listas, como as produzidas por um \texttt{collect}, são ordenadas, já que o Cypher não garante a ordem dos seus elementos.
+Antes da comparação, os registros de cada consulta são convertidos em uma lista de tuplas, uma por linha, com os valores das colunas e sem os seus nomes. Os números são arredondados a duas casas decimais, de modo que \texttt{7}, \texttt{7.0} e \texttt{7.004} se tornam iguais, com a metade arredondada para cima. Quando a consulta de referência arredonda com menos casas, os dois resultados passam a ser comparados com essa precisão. Os valores nulos são tratados como zero, já que as consultas de referência usam \texttt{coalesce(\ldots, 0)} para os dados ausentes do Censo. Por fim, as listas, como as produzidas por um \texttt{collect}, são ordenadas, porque o Cypher não garante a ordem dos seus elementos.
 
 \section{Comparação estrita}
 

@@ -193,6 +193,10 @@
 % Basta copiar e colar o resultado aqui.
 \fichacatalografica{}
 
+% Os programas são numerados por capítulo (A.1, B.1...), mas os links do PDF usavam só
+% o número dentro do capítulo, e os dos apêndices se confundiam.
+\AtBeginDocument{\renewcommand{\theHlstlisting}{\thechapter.\arabic{lstlisting}}}
+
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%%%%%%%%%%%%%%%%%%%%%% AQUI COMEÇA O CONTEÚDO DE FATO %%%%%%%%%%%%%%%%%%%%%%%%%
@@ -437,6 +441,7 @@ texto texto texto texto. Texto opcional.
 \addappheadtotoc
 
 \input{conteudo/apendice-prompts}
+\input{conteudo/apendice-metricas}
 \par
 
 % \input{conteudo/apendice-exemplo-faq} % apêndice de exemplo do modelo do IME
