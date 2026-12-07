@@ -348,7 +348,10 @@ texto texto texto texto. Texto opcional.
 % definimos o novo tipo de float "program" (em utils.tex)
 % Você pode escolher se quer ou não permitir a quebra de página
 %\listof{program}{\programlistname}
-\disablenewpage{\listof{program}{\programlistname}}
+% Os programas são feitos com lstlisting (e não com o float "program"), então a
+% lista vem do listings
+% Lista de programas desativada: só há um programa (o prompt do apêndice)
+%\disablenewpage{\lstlistoflistings}
 
 % Sumário (obrigatório)
 \tableofcontents

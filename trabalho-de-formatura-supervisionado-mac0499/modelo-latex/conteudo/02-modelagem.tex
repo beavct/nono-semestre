@@ -7,12 +7,12 @@
 
 Este capítulo descreve a metodologia adotada para conceber e implementar a nova arquitetura de dados da plataforma CulturaEduca.cc. O trabalho está organizado em três etapas principais e interdependentes: a modelagem do banco de dados em grafo de propriedades (Seção~\ref{sec:modelagem-grafo}), o processo de extração, transformação e carga dos dados (Seção~\ref{sec:etl}), e as ferramentas e decisões de arquitetura que orientaram as escolhas técnicas ao longo do desenvolvimento (Seções~\ref{sec:ferramentas} e~\ref{sec:decisoes-arquitetura}). O código-fonte completo de todos os scripts desenvolvidos está disponível no repositório \footnote{\url{https://github.com/beavct/mac0499-tcc}}.
 
-\section{Modelagem do Banco de Dados em Grafo}
+\section{Modelagem do banco de dados em grafo}
 \label{sec:modelagem-grafo}
 
 A modelagem do grafo de propriedades partiu da análise do esquema relacional existente no PostgreSQL do CulturaEduca.cc e da identificação de quais entidades e relacionamentos seriam melhor representados como nós e arestas no Neo4j. Nesta seção, estão descritas as decisões de modelagem que guiaram esse processo, incluindo a escolha dos rótulos, o direcionamento das arestas e as propriedades armazenadas em cada elemento do grafo.
 
-\subsection{Do Modelo Relacional ao Modelo de Grafos}
+\subsection{Do modelo relacional ao modelo de grafos}
 \label{subsec:transicao-modelo}
 
 A transição do modelo relacional para o modelo de grafos exigiu repensar a forma como as entidades do domínio territorial se relacionam entre si. Uma análise do esquema de produção do CulturaEduca.cc revelou uma característica determinante para a modelagem: a associação entre os equipamentos públicos (escolas e unidades de saúde) e o território \textbf{não era materializada por chaves estrangeiras}. As tabelas de equipamentos não armazenam o código do setor censitário ao qual pertencem; em vez disso, cada equipamento guarda apenas suas coordenadas geográficas, na forma de um ponto (colunas de latitude e longitude e a geometria \texttt{\_geom}), enquanto cada setor censitário guarda o polígono de sua área de abrangência.
@@ -27,7 +27,7 @@ Por fim, o vínculo entre os setores censitários e os dados socioeconômicos do
 
 As seções seguintes detalham o esquema resultante e as decisões de direcionamento das arestas.
 
-\subsection{Esquema do Grafo}
+\subsection{Esquema do grafo}
 \label{subsec:esquema-grafo}
 
 O esquema final do grafo é composto por 16 tipos de nós (\textit{labels}) e 3 tipos de arestas. A Figura~\ref{fig:esquema-grafo} mostra um trecho do grafo com dados reais, que percorre a hierarquia territorial de um setor do distrito do Butantã, em São Paulo, até a unidade federativa e inclui uma escola e dois dos perfis desse setor. Os nós organizam-se em três grupos conceituais: a hierarquia territorial, os equipamentos públicos e os perfis censitários.
@@ -46,7 +46,7 @@ O terceiro grupo é o dos \textbf{perfis censitários}. Na base da plataforma, o
 
 As três arestas que estruturam o grafo são: \texttt{[:PARTE\_DE]}, que encadeia os níveis da hierarquia territorial e liga os setores a ela; \texttt{[:LOCALIZADA\_EM]}, que conecta cada equipamento público ao setor censitário que o contém; e \texttt{[:TEM\_PERFIL]}, que associa um setor censitário aos seus perfis censitários. O direcionamento de cada uma é justificado na Seção~\ref{subsec:direcao-arestas}.
 
-\subsection{Direcionamento das Arestas e Decisões de Modelagem}
+\subsection{Direcionamento das arestas e decisões de modelagem}
 \label{subsec:direcao-arestas}
 
 No modelo de grafos de propriedades, toda aresta é obrigatoriamente direcionada. Convém esclarecer, no entanto, que essa direção não impede a travessia no sentido inverso: a linguagem Cypher permite percorrer uma aresta em qualquer sentido, e consultas que ignoram a direção têm desempenho equivalente às que a respeitam \citep{neo4j:cypher-manual}. A direção, portanto, cumpre sobretudo um papel \textbf{semântico} – ela expressa o significado natural da relação – e serve como convenção que torna o esquema e as consultas mais legíveis.
@@ -79,12 +79,12 @@ Uma análise do conjunto de consultas que compõem o experimento, contudo, mostr
 
 Optou-se, assim, por manter os índices de nome \textbf{fora do escopo} deste trabalho. Essa decisão não desconsidera sua utilidade, para o uso real da ferramenta por um usuário final – que naturalmente buscará escolas e territórios pelo nome, muitas vezes de forma parcial ou aproximada –, a criação de índices \textit{text} ou \textit{full-text} sobre as propriedades de nome dos nós de \texttt{Escola}, \texttt{EquipamentoSaude} e dos níveis territoriais nomeados é recomendável e fica registrada como melhoria pertinente a um ambiente de produção. Para deixar essa possibilidade encaminhada, a etapa correspondente do ETL foi implementada como um \textit{script} que cria essas duas famílias de índice de forma opcional, mantido no repositório e desativado por padrão.
 
-\section{Processo de Extração, Transformação e Carga (ETL)}
+\section{Processo de extração, transformação e carga (ETL)}
 \label{sec:etl}
 
 O pipeline de \textit{Extração, Transformação e Carga} (ETL) foi responsável por ler os dados do banco relacional de origem, adequá-los ao esquema do grafo e carregá-los no Neo4j. O processo foi implementado em Python e organizado em cinco etapas sequenciais, cada uma em um \textit{script} próprio: (1) a hierarquia territorial; (2) as escolas; (3) os equipamentos de saúde; (4) os perfis censitários; e (5) a criação dos índices. A ordem é significativa, pois as etapas posteriores conectam-se aos nós de setor censitário criados na primeira. As seções seguintes descrevem as fontes de dados, o tratamento aplicado na extração e a estratégia de carga.
 
-\subsection{Fontes de Dados}
+\subsection{Fontes de dados}
 \label{subsec:fontes-dados}
 
 Todos os dados utilizados neste trabalho foram obtidos a partir do banco de dados relacional de produção do CulturaEduca.cc, um SGBDOR PostgreSQL com a extensão espacial PostGIS. Esse banco consolida, em um único schema, conjuntos de dados de três origens oficiais do Estado brasileiro, já tratados e georreferenciados pela equipe da plataforma:
@@ -97,7 +97,7 @@ Todos os dados utilizados neste trabalho foram obtidos a partir do banco de dado
 
 O recorte geográfico adotado para a validação compreende todos os municípios do estado de São Paulo. O pipeline, contudo, é parametrizável quanto ao recorte: um único ajuste de configuração permite alternar entre a carga de todos os municípios de uma unidade federativa e a de um subconjunto de municípios, recurso empregado nas etapas iniciais de desenvolvimento.
 
-\subsection{Extração e Transformação}
+\subsection{Extração e transformação}
 \label{subsec:extracao-transformacao}
 
 A extração foi feita por consultas SQL diretamente sobre o PostgreSQL, restritas ao recorte geográfico em vigor. Duas transformações mereceram atenção especial nessa etapa.
@@ -115,7 +115,7 @@ Para criar nós e arestas empregou-se a cláusula \texttt{MERGE}, em vez de \tex
 
 Um aspecto prático da carga mereceu tratamento específico: os nós de perfil censitário possuem um número muito elevado de propriedades – algumas tabelas de agregados do Censo têm centenas de variáveis. Ao enviar esses nós em lotes (\textit{batches}) para o Neo4j, lotes grandes de nós tão ``largos'' esgotavam a memória de processamento (\textit{heap}) do banco. Para contornar isso, o tamanho do lote foi tornado adaptativo ao número de colunas de cada perfil, mantendo aproximadamente constante o volume de valores por transação. Essa decisão é retomada na Seção~\ref{sec:decisoes-arquitetura}.
 
-\section{Ferramentas Utilizadas}
+\section{Ferramentas utilizadas}
 \label{sec:ferramentas}
 
 Esta seção reúne as principais ferramentas empregadas na implementação da metodologia, organizadas conforme seu papel no pipeline.
@@ -132,7 +132,7 @@ O pipeline de ETL foi implementado em \textbf{Python} \citep{python:page}, escol
 
 Durante o desenvolvimento, o \textbf{Neo4j Desktop} foi utilizado para administrar a instância local do banco em grafos e para inspecionar o resultado das cargas por meio de sua interface de consulta. A validação das consultas e a conferência da integridade do grafo – contagem de nós por rótulo, verificação de nós isolados e limpeza da base entre cargas – foram apoiadas por \textit{scripts} auxiliares desenvolvidos para este trabalho, descritos junto ao código no repositório.
 
-\section{Decisões de Arquitetura}
+\section{Decisões de arquitetura}
 \label{sec:decisoes-arquitetura}
 
 Ao longo do desenvolvimento, algumas escolhas de modelagem e implementação envolveram compromissos (\textit{trade-offs}) entre desempenho, tamanho da base e clareza do modelo. Esta seção reúne as decisões mais relevantes e explicita o raciocínio por trás de cada uma.
@@ -182,7 +182,7 @@ A primeira classe compreende consultas de \textbf{proximidade} – distância e 
 
 A segunda classe compreende operações sobre \textbf{polígonos} – adjacência entre setores, interseção de áreas e razões de sobreposição. Essas operações não têm suporte nativo no Neo4j. A alternativa seria a biblioteca de extensão Neo4j Spatial; contudo, uma tentativa de instalá-la na versão utilizada resultou em falha na inicialização do servidor, por conflito entre uma dependência interna do \textit{plugin} e a versão da mesma biblioteca empregada pelo núcleo do sistema. A versão mais recente disponível do Neo4j Spatial tem como alvo a linha 2025.x, anterior à utilizada, e o projeto não é um componente oficial do produto \citep{neo4j:spatial}. Diante disso, optou-se por não incorporar operações topológicas de área ao trabalho. Soluções alternativas foram consideradas e descartadas por não permitirem uma comparação justa entre os sistemas: pré-computar relações como a adjacência entre setores e materializá-las como arestas resolveria apenas casos pontuais, sem generalizar para as demais operações de polígono; e delegar o cálculo geométrico à aplicação (por exemplo, via bibliotecas como o \textit{Shapely}, a partir da representação textual do polígono) deslocaria a operação para fora do banco de dados, descaracterizando a comparação entre os dois SGBDs. Assim, as consultas espaciais do trabalho restringem-se à proximidade por ponto, e a ausência de operações de polígono no Neo4j é, ela própria, um dos resultados da comparação entre os modelos.
 
-\section{Tradução de Linguagem Natural para Cypher}
+\section{Tradução de linguagem natural para Cypher}
 \label{sec:text2cypher}
 
 A segunda frente deste trabalho é a interface de consulta em linguagem natural, que traduz perguntas em português para consultas Cypher sobre o grafo (\textit{Text-to-Cypher}). Ela foi construída sobre um \textit{workflow} existente, o CyVerACT, descrito a seguir, com a adaptação dos modelos feita apenas por contexto, sem ajuste fino (Seção~\ref{subsec:adaptacao}), e a organização em agentes especializados discutida na Seção~\ref{subsec:multiagente}. Depois dele, são descritas as modificações feitas para adaptá-lo aos dados do CulturaEduca e aos modelos utilizados.

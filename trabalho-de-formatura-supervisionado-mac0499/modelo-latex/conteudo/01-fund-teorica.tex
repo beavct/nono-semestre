@@ -7,7 +7,7 @@
 
 Este capítulo apresenta os fundamentos conceituais e tecnológicos que embasam o desenvolvimento deste trabalho, incluindo uma descrição do ecossistema de dados da plataforma CulturaEduca.cc, objeto central desta pesquisa.
 
-\section{Banco de Dados Relacional}
+\section{Banco de dados relacional}
 \label{cap:bd-rel}
 
 O modelo relacional, idealizado por Edgar F. Codd em 1970 \footnote{As limitações do banco de dados hierárquico, usado anteriormente, levaram o pesquisador a publicar o artigo \href{https://www.seas.upenn.edu/~zives/03f/cis550/codd.pdf}{A Relational Model of Data for Large Shared Data Bank} onde teoriza o modelo de dados relacional}, representa uma das arquiteturas mais maduras, consolidadas e amplamente adotadas para o armazenamento, organização e gerenciamento de dados na ciência da computação \citep{codd1970relational, elmasri2016fundamentals}. Fundamentado na matemática de conjuntos e na lógica de predicados de primeira ordem, esse modelo abstrai a implementação física do armazenamento, apresentando os dados ao usuário como uma coleção de relações bidimensionais, comumente denominadas tabelas. 
@@ -24,34 +24,34 @@ Um SGBDOR é uma extensão do modelo relacional puro que incorpora conceitos do 
 
 Essa evolução tornou o PostgreSQL uma ferramenta versátil para diferentes classes de aplicações urbanas, sendo a tecnologia que atualmente sustenta o armazenamento e o ambiente de produção da plataforma.
 
-\section{O Ecossistema de Dados da Plataforma CulturaEduca.cc}
+\section{O ecossistema de dados da plataforma CulturaEduca.cc}
 \label{sec:dados-culturaeduca}
 
 Para fundamentar as escolhas de modelagem e a necessidade de transição de arquitetura propostas neste trabalho, é indispensável compreender como os dados que sustentam a plataforma CulturaEduca estão estruturados na tecnologia relacional atual. O sistema de produção utiliza o Sistema Gerenciador de Banco de Dados Objeto-Relacional (SGBDOR) PostgreSQL como camada de persistência para gerenciar tanto as informações colaborativas inseridas pela comunidade quanto os conjuntos de dados massivos obtidos de fontes oficiais do Estado brasileiro. 
 
-Atualmente, essa base de dados consolida diferentes dimensões dos equipamentos sociais e da dinâmica demográfica do território. Para fins de clareza analítica e organização do sistema, essas informações são divididas em camadas setoriais interconectadas por meio de vínculos referenciais e chaves estrangeiras.
+Atualmente, essa base de dados consolida diferentes dimensões dos equipamentos públicos e da dinâmica demográfica do território. Para fins de clareza analítica e organização do sistema, essas informações são divididas em camadas setoriais interconectadas por meio de vínculos referenciais e chaves estrangeiras.
 
-\subsection{A Camada Territorial e Demográfica}
+\subsection{A camada territorial e demográfica}
 A base de toda a análise espacial da plataforma baseia-se na malha territorial oficial do Instituto Brasileiro de Geografia e Estatística (IBGE) \citep{ibge:setores-censitarios}. Essa estrutura mapeia a hierarquia político-administrativa de forma descendente, organizando os dados desde o nível macro de Unidades da Federação (UFs) e Municípios, passando por Distritos, até alcançar a menor unidade territorial de agregação estatística: o setor censitário.
 
 Os setores censitários funcionam como a menor unidade territorial de coleta do Censo Demográfico do IBGE. Na plataforma, cada registro de setor está associado a variáveis socioeconômicas fundamentais do entorno urbano, tais como a população total, a densidade demográfica, faixas etárias dominantes e indicadores de rendimento médio mensal dos domicílios. No modelo relacional do CulturaEduca, esses dados estatísticos brutos são armazenados em tabelas que utilizam o código numérico do setor como chave primária, servindo como a unidade de agregação espacial à qual os diferentes equipamentos públicos são vinculados.
 
-\subsection{A Camada de Educação Básica}
+\subsection{A camada de educação básica}
 A infraestrutura educacional integrada ao sistema provém dos microdados do Censo Escolar, gerenciado anualmente pelo Instituto Nacional de Estudos e Pesquisas Educacionais Anísio Teixeira (INEP) \citep{inep:censo-escolar}. Conforme as diretrizes de escopo delimitadas para este projeto, o foco concentra-se estritamente nas unidades de educação básica.
 
 Nesta camada, o banco de dados armazena o cadastro detalhado das escolas públicas (municipais e estaduais) e privadas das regiões cobertas pelo projeto. Cada estabelecimento de ensino possui atributos específicos indexados, incluindo o nome da instituição, dependência administrativa, etapas de ensino ofertadas (como Ensino Fundamental I e II ou Ensino Médio), infraestrutura física da unidade e o volume total de matrículas. A associação entre uma instituição de ensino e o território ocorre por meio do armazenamento das coordenadas geográficas e da chave estrangeira que aponta para o código do setor censitário correspondente ao seu endereço.
 
-\subsection{A Camada de Saúde Coletiva}
+\subsection{A camada de saúde coletiva}
 De forma análoga à educação, a dimensão de saúde coletiva é abastecida por dados administrativos oficiais extraídos do Cadastro Nacional de Estabelecimentos de Saúde (CNES), mantido pelo Ministério da Saúde \citep{datasus:cnes}. 
 
 Esta camada mapeia a distribuição espacial da rede de atenção básica e especializada, registrando a localização de Unidades Básicas de Saúde (UBS), postos de atendimento, hospitais e centros de assistência social. Além da localização espacial, o banco armazena o tipo de atendimento prestado e a capacidade instalada de serviços na unidade. O cruzamento entre a localização dessas redes de saúde e as escolas de educação básica é o que viabiliza a análise de intersetorialidade e a identificação de vazios assistenciais no território.
 
-\subsection{Limitações Técnicas do Modelo Atual}
+\subsection{Limitações técnicas do modelo atual}
 O grande gargalo dessa organização arquitetural reside no fato de que o relacionamento entre a malha demográfica do IBGE, as escolas do INEP e os postos do CNES é puramente lógico e estático, dependendo de complexas consultas de junção (\textit{joins}) ou operações geométricas em tempo de execução via extensões espaciais do Sistema Gerenciador de Banco de Dados (SGBD). 
 
 Como a plataforma gerencia o volume massivo de registros de grandes centros urbanos altamente heterogêneos — como as cidades de São Paulo, São Bernardo do Campo e Campinas —, a execução de perguntas intersetoriais multicamadas degrada sensivelmente o desempenho do SGBDOR. Essa rigidez relacional e a complexidade das sentenças SQL necessárias para cruzar essas tabelas isoladas constituem o principal obstáculo para a automação e democratização do acesso aos dados por meio de interfaces de linguagem natural, justificando a migração para o modelo de grafos.
 
-\section{Banco de Dados em Grafos: Neo4j}
+\section{Banco de dados em grafos: Neo4j}
 \label{cap:bd-grafo}
 
 Apesar da robustez do modelo relacional para transações estruturadas e agregações tabulares, a arquitetura baseada em tabelas rígidas impõe severas penalidades computacionais e conceituais quando o domínio do problema exige a modelagem de redes altamente interconectadas e dinâmicas. Em aplicações onde os relacionamentos entre os dados possuem igual ou maior relevância que os dados em si, os Bancos de Dados Orientados a Grafos emergem como uma alternativa arquitetural otimizada.
@@ -72,11 +72,37 @@ A especificação de modelagem mais difundida no mercado e adotada neste projeto
   \caption{Grafo de exemplo.\label{fig:exemplo-grafo-neo4j}}
 \end{figure}
 
-Nesse cenário, o \textbf{Neo4j} destaca-se como o SGBDG nativo de código aberto mais utilizado globalmente \citep{dbengines:graph-ranking}. Ao contrário de soluções híbridas que adaptam engines relacionais ou de documentos para ler grafos em uma camada superficial, o Neo4j foi projetado desde a base de sua arquitetura de armazenamento e processamento para otimizar o gerenciamento de nós e relacionamentos. 
+Nesse cenário, o \textbf{Neo4j} destaca-se como o SGBDG nativo de código aberto mais utilizado globalmente \citep{dbengines:graph-ranking}. Ao contrário de soluções híbridas que adaptam sistemas relacionais ou de documentos para ler grafos em uma camada superficial, o Neo4j foi projetado desde a base de sua arquitetura de armazenamento e processamento para otimizar o gerenciamento de nós e relacionamentos. 
 
-Para interagir com essa estrutura, o Neo4j introduziu a \textbf{Cypher}, uma linguagem de consulta declarativa altamente expressiva e otimizada para grafos \citep{neo4j:cypher-manual}. Inspirada na sintaxe do SQL para cláusulas estruturais (como \texttt{MATCH}, \texttt{WHERE} e \texttt{RETURN}), a Cypher utiliza uma abordagem visual baseada em arte ASCII para mapear padrões de redes. O uso de parênteses para representar nós \texttt{(e:Escola)} e setas interligadas por colchetes para representar relacionamento, como em \verb|-[:LOCALIZADA_EM]->|, simplifica a construção de consultas multicamadas complexas. Operações que exigiriam dezenas de linhas de códigos SQL repletos de \textit{joins} aninhados podem ser expressas em Cypher de forma concisa e legível.
+Para interagir com essa estrutura, o Neo4j introduziu a \textbf{Cypher}, uma linguagem de consulta declarativa altamente expressiva e otimizada para grafos \citep{neo4j:cypher-manual}. Inspirada na sintaxe da SQL para cláusulas estruturais (como \texttt{MATCH}, \texttt{WHERE} e \texttt{RETURN}), a Cypher utiliza uma abordagem visual baseada em arte ASCII para mapear padrões de redes. O uso de parênteses para representar nós \texttt{(e:Escola)} e setas interligadas por colchetes para representar relacionamento, como em \verb|-[:LOCALIZADA_EM]->|, simplifica a construção de consultas multicamadas complexas. Consultas que, em SQL, encadeiam uma junção para cada relacionamento percorrido podem ser expressas em Cypher como um único padrão, de forma concisa e legível.
 
-\subsection{Suporte a Dados Geoespaciais}
+Considere a pergunta ``quantas unidades de saúde há no mesmo distrito de cada escola?''. Escolas e unidades de saúde só se relacionam pelo território. Em um esquema relacional simplificado, em que cada equipamento guarda o código do seu setor e cada setor o do seu distrito, a consulta vai da escola ao seu setor, deste aos setores do mesmo distrito e destes às unidades de saúde:
+
+{\small
+\begin{verbatim}
+SELECT e.nm_aparelho AS escola, COUNT(u.id_aparelho) AS unidades_no_distrito
+FROM escola e
+JOIN setor_censitario s1   ON e.cd_setor = s1.cd_setor
+JOIN setor_censitario s2   ON s2.cd_dist = s1.cd_dist
+JOIN equipamento_saude u   ON u.cd_setor = s2.cd_setor
+GROUP BY e.nm_aparelho;
+\end{verbatim}
+}
+
+Em Cypher, o mesmo caminho é descrito por um único padrão, aqui sem os níveis intermediários entre o setor e o distrito:
+
+{\small
+\begin{verbatim}
+MATCH (e:Escola)-[:LOCALIZADA_EM]->(:SetorCensitario)
+      -[:PARTE_DE]->(:Distrito)<-[:PARTE_DE]-(:SetorCensitario)
+      <-[:LOCALIZADA_EM]-(u:EquipamentoSaude)
+RETURN e.nm_aparelho AS escola, count(u) AS unidades_no_distrito;
+\end{verbatim}
+}
+
+No SQL, o caminho fica implícito nas junções, com a mesma tabela em dois papéis (\texttt{s1} e \texttt{s2}); no Cypher, ele aparece como está no modelo. A diferença cresce quando o número de níveis varia, como no grafo deste trabalho (Capítulo~\ref{cap:metodologia}), em que só parte dos setores passa por um bairro antes do subdistrito e do distrito; em SQL, seria preciso tratar cada caminho separadamente, e em Cypher basta um número variável de saltos, como em \verb|-[:PARTE_DE*2..3]->|. Na plataforma de origem, além disso, a ligação entre equipamento e setor nem está gravada e é calculada por contenção espacial, como se verá a seguir.
+
+\subsection{Suporte a dados geoespaciais}
 \label{subsec:suporte-espacial}
 
 Como o domínio deste trabalho é essencialmente territorial, o suporte a dados geoespaciais de cada sistema merece atenção particular. Nesse aspecto, os dois modelos partem de pontos de maturidade bastante distintos.
@@ -85,7 +111,7 @@ O PostgreSQL, por meio da extensão \textbf{PostGIS}, oferece uma implementaçã
 
 O Neo4j, por sua vez, oferece suporte espacial nativo restrito ao tipo \texttt{Point} \citep{neo4j:cypher-manual}. A linguagem Cypher dispõe de funções como \texttt{point.distance}, que calcula a distância geodésica em metros entre dois pontos, e \texttt{point.withinBBox}, que testa a inclusão de um ponto em uma caixa delimitadora, ambas apoiáveis por um índice espacial de pontos. Não há, contudo, suporte nativo a geometrias de área: operações sobre polígonos e multipolígonos -- continência, interseção, adjacência e cálculo de área -- não fazem parte do núcleo do produto. Tais operações só estão disponíveis por meio de uma biblioteca de extensão, o \textbf{Neo4j Spatial}, mantida como projeto comunitário no \textit{Neo4j Labs} e não como componente oficial do servidor \citep{neo4j:spatial}. Essa diferença de maturidade entre os dois ecossistemas -- suíte topológica completa e integrada no PostGIS \textit{versus} suporte nativo apenas a pontos no Neo4j -- é retomada na metodologia (Seção~\ref{subsec:limitacao-espacial}), onde se discutem suas implicações práticas para o escopo das consultas.
 
-\section{Banco de Dados Vetorial: Chroma}
+\section{Banco de dados vetorial: Chroma}
 \label{sec:bd-vetorial}
 
 Outro modelo de banco de dados relevante para o presente trabalho, sobretudo no que diz respeito à interface em linguagem natural, é o dos bancos de dados vetoriais. Esses sistemas ganharam destaque com a difusão dos LLMs e da inteligência artificial generativa, pois sustentam aplicações de busca semântica e aplicações que lidam com dados não estruturados, como textos, imagens e áudio \citep{bruch2024foundations, borwankar2026vector}. O que os distingue dos modelos apresentados nas seções anteriores é a unidade de armazenamento. Em vez de tuplas organizadas em relações ou de nós e arestas, armazenam-se vetores numéricos de muitas dimensões, os \textit{embeddings}, cada um representando o significado de um objeto do mundo real, como um trecho de texto (Seção~\ref{subsec:embeddings}).
@@ -107,26 +133,26 @@ A característica distintiva do HNSW é a organização desse grafo em múltipla
 
 O emprego concreto dessas técnicas neste trabalho -- a construção do dicionário de descrições, a geração dos seus \textit{embeddings} e a sua indexação no banco vetorial para a recuperação por similaridade -- é detalhado na metodologia (Seção~\ref{sec:text2cypher}).
 
-\section{Modelos de Linguagem de Grande Escala e Sistemas Multiagente}
+\section{Modelos de linguagem de grande escala e sistemas multiagente}
 \label{cap:llm-ma}
 
 A tradução de perguntas em linguagem natural para consultas Cypher, um dos objetivos deste trabalho, apoia-se em Modelos de Linguagem de Grande Escala (\textit{Large Language Models} -- LLMs). Esta seção reúne os fundamentos necessários para compreender essa abordagem: a definição desses modelos, a arquitetura \textit{Transformer} que os sustenta, as estratégias para adaptá-los a uma tarefa específica e, por fim, a organização de vários modelos em sistemas multiagente. Encerra-se com um breve panorama da evolução das abordagens de tradução de linguagem natural para consultas, que situa historicamente a estratégia adotada.
 
-\subsection{Modelos de Linguagem de Grande Escala}
+\subsection{Modelos de linguagem de grande escala}
 \label{subsec:llm-def}
 
 Um modelo de linguagem é, em essência, um modelo estatístico que atribui probabilidades a sequências de palavras, sendo capaz de prever o próximo elemento de um texto a partir dos anteriores. Os Modelos de Linguagem de Grande Escala levam essa ideia ao extremo: são redes neurais com bilhões de parâmetros, treinadas sobre grandes volumes de texto, cuja escala lhes confere a capacidade de produzir e interpretar linguagem com fluência notável \citep{kamath2024llm}. O adjetivo \textit{grande} refere-se tanto ao número de parâmetros do modelo quanto ao tamanho do \textit{corpus} de treinamento.
 
 O treinamento desses modelos costuma ocorrer em duas fases. Na primeira, o pré-treinamento, o modelo é exposto a um vasto conjunto textual de forma autossupervisionada -- isto é, sem rótulos produzidos por humanos, aprendendo a prever partes do texto a partir do contexto. É nessa fase que o modelo adquire o conhecimento linguístico e factual de caráter geral. Na segunda, o modelo é adaptado a tarefas ou domínios específicos, por meio das estratégias discutidas na Seção~\ref{subsec:adaptacao}. Essa separação é o que torna esses modelos tão versáteis: um mesmo modelo pré-treinado pode ser especializado para tarefas distintas sem que seu conhecimento geral precise ser reconstruído do zero \citep{kamath2024llm}.
 
-\subsection{A Arquitetura \textit{Transformer}}
+\subsection{A arquitetura \textit{Transformer}}
 \label{subsec:transformer}
 
 A viabilização dos LLMs deve-se, em grande medida, à arquitetura \textit{Transformer}, proposta por \citet{vaswani2017attention}. Até então, o processamento de sequências de texto era dominado por redes neurais recorrentes, que tratavam as palavras uma a uma, em ordem, o que dificultava tanto a paralelização do treinamento quanto a captura de dependências entre palavras distantes na frase. O \textit{Transformer} rompe com essa limitação ao processar todos os elementos de uma sequência simultaneamente.
 
 O componente central dessa arquitetura é o mecanismo de atenção (\textit{self-attention}), que permite ao modelo, ao processar cada palavra, ponderar a relevância de todas as demais palavras da sequência para a interpretação daquela \citep{vaswani2017attention}. Em uma frase, por exemplo, a atenção possibilita relacionar um pronome ao substantivo a que ele se refere, ainda que estejam distantes. Como esse cálculo é feito para todos os pares de palavras de uma só vez, a arquitetura é altamente paralelizável, o que permitiu treinar modelos em escalas antes inviáveis \citep{kamath2024llm}. É essa combinação -- captura de dependências de longo alcance e paralelismo -- que fundamenta os LLMs contemporâneos.
 
-\subsection{Representações Vetoriais de Texto (\textit{Embeddings})}
+\subsection{Representações vetoriais de texto (\textit{embeddings})}
 \label{subsec:embeddings}
 
 Um \textit{embedding} é uma representação de um objeto -- neste caso, um trecho de texto -- como um vetor denso de números reais em um espaço de muitas dimensões. A propriedade que torna essa representação útil é geométrica, pois trechos de significado semelhante são projetados em regiões próximas do espaço, ao passo que trechos de sentidos distintos ficam distantes entre si \citep{bruch2024foundations}. Dessa forma, a noção abstrata de \textit{proximidade semântica} passa a ser mensurável por uma operação numérica entre vetores, o que permite tratar computacionalmente perguntas como "quais destas descrições mais se assemelham a esta pergunta?".
@@ -146,7 +172,7 @@ A primeira abordagem é o ajuste fino (\textit{fine-tuning}): o modelo é submet
 
 A segunda abordagem dispensa qualquer alteração dos pesos e atua sobre o prompt, o texto de entrada fornecido ao modelo. No \textit{zero-shot prompting}, apenas descreve-se a tarefa, sem exemplos, e espera-se que o modelo a execute a partir do conhecimento adquirido no pré-treinamento. No \textit{few-shot prompting}, incluem-se no próprio \textit{prompt} alguns exemplos resolvidos da tarefa, que orientam o modelo por analogia, ainda em tempo de execução e sem treinamento adicional \citep{kamath2024llm}. Essas estratégias baseadas em contexto são atraentes por não exigirem infraestrutura de treinamento nem acesso aos pesos do modelo, o que as torna especialmente adequadas quando se utilizam modelos acessados por meio de uma API (\textit{Application Programming Interface} ou interface de programação de aplicações).
 
-\subsection{Sistemas Multiagente}
+\subsection{Sistemas multiagente}
 \label{subsec:multiagente}
 
 Em vez de encarregar um único modelo de resolver uma tarefa complexa de ponta a ponta, uma tendência recente é organizar vários componentes baseados em LLMs em um sistema multiagente, no qual cada \textit{agente} é responsável por uma subtarefa e os agentes colaboram para produzir o resultado final \citep{guo2024multiagent}. Um agente, nesse contexto, é um LLM dotado de um papel específico, de instruções próprias e, muitas vezes, da capacidade de acionar ferramentas externas -- como consultar um banco de dados, executar código ou validar uma saída.
@@ -156,7 +182,7 @@ A motivação para essa decomposição é que subtarefas bem delimitadas tendem 
 \subsection{Da tradução de linguagem natural a consultas: evolução das abordagens}
 \label{subsec:nl2query}
 
-A tradução automática de perguntas em linguagem natural para consultas formais é um problema estudado há décadas, sobretudo na sua variante para SQL (\textit{text-to-SQL}). As primeiras abordagens baseadas em aprendizado profundo tratavam o problema como uma tarefa de tradução entre linguagens, treinando modelos específicos -- e, mais tarde, ajustando finamente modelos de linguagem pré-treinados -- sobre grandes conjuntos de pares pergunta-consulta. Nessa fase, o \textit{fine-tuning} era o caminho predominante para especializar o modelo na tarefa.
+A tradução automática de perguntas em linguagem natural para consultas formais é um problema estudado há décadas, sobretudo na sua variante para SQL (\textit{text-to-SQL}). As primeiras abordagens baseadas em aprendizado profundo tratavam o problema como uma tarefa de tradução entre linguagens, treinando modelos específicos -- e, mais tarde, ajustando finamente modelos de linguagem pré-treinados -- sobre grandes conjuntos de pares pergunta-consulta. Nessa fase, o \textit{fine-tuning} era o caminho predominante para especializar o modelo na tarefa \citep{liu2025text2sqlsurvey}.
 
 Com o avanço dos LLMs e da sua capacidade de \textit{few-shot} e \textit{zero-shot}, o foco deslocou-se progressivamente das abordagens baseadas em ajuste de pesos para as baseadas em contexto e, mais recentemente, para arquiteturas multiagente, nas quais a geração da consulta é acompanhada de etapas de execução e verificação. Esse deslocamento, do ajuste fino para os sistemas multiagente, fornece o pano de fundo histórico para a estratégia adotada neste trabalho.
 \citet{liu2025text2sqlsurvey} fazem uma revisão ampla das técnicas de \textit{text-to-SQL} na era dos LLMs, cobrindo os modelos, os dados, a avaliação e a análise de erros. Os autores observam que as soluções recentes deixaram de ser uma única etapa de ponta a ponta e passaram a ser compostas por módulos, divididos em três estágios. No pré-processamento, ficam a seleção das tabelas e colunas relevantes para a pergunta (\textit{schema linking}), a recuperação dos valores do banco que a consulta vai usar nos filtros e a incorporação de conhecimento do domínio. Em seguida vem a tradução propriamente dita. No pós-processamento, ficam a correção da consulta gerada, a escolha entre várias saídas e o refinamento guiado pelo resultado da execução. Essa divisão em módulos, que os autores associam à tendência dos sistemas multiagente, é também a que organiza o \textit{workflow} deste trabalho, descrito no Capítulo~\ref{cap:metodologia}.

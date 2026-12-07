@@ -71,7 +71,7 @@ Em ambos os tipos de gráfico, as consultas aparecem lado a lado, com o PostgreS
 
 Além da latência e da memória, tanto o \texttt{EXPLAIN (ANALYZE, BUFFERS)} quanto o \texttt{PROFILE} reportam estatísticas de acesso a dados -- no PostgreSQL, os blocos servidos pela memória (\textit{shared hit}) e lidos do disco (\textit{shared read}) \citep{postgresql:explain}; no Neo4j, os \textit{db hits} (operações de acesso de baixo nível) e os acertos e faltas no \textit{page cache} \citep{neo4j:execution-plans}. Essas medidas foram registradas, mas deixadas de fora da análise comparativa por duas razões. Primeiro, elas contam unidades distintas em cada banco (blocos no PostgreSQL, páginas de \textit{page cache} e operações no Neo4j), sem equivalência direta que justifique compará-las lado a lado. Segundo, as estatísticas de cache dependem do estado do \textit{cache} no momento da execução, cuja neutralização exigiria reiniciar os sistemas entre as consultas -- fora do escopo deste trabalho, como se discute na Seção~\ref{subsec:isolamento}.
 
-\subsection{Resultado Geral}
+\subsection{Resultado geral}
 \label{subsec:performance-geral}
 
 A Figura~\ref{fig:geral} resume o desempenho por tipo de operação e já evidencia o resultado principal: o Neo4j foi mais rápido do que o PostgreSQL na maioria das consultas -- \num{53} das \num{66} --, com vantagem em todos os tipos de operação, salvo um único caso, discutido adiante. Diferentemente dos gráficos por grupo apresentados adiante, em que cada caixa resume as repetições de uma única consulta, aqui cada caixa condensa um tipo de operação inteiro: cada ponto é a mediana de uma consulta, e a caixa resume a distribuição dessas medianas dentro do grupo.
@@ -100,7 +100,7 @@ A memória de trabalho segue a mesma tendência (Figura~\ref{fig:geral}): o Neo4
 A exceção ao domínio do Neo4j está nas consultas espaciais, e concentra-se sobretudo em um único caso: a consulta de vizinho mais próximo (\textit{k-nearest neighbors}) do eixo da saúde, destacada à parte nos gráficos do grupo espacial. Nela, o PostgreSQL -- apoiado no índice espacial do PostGIS -- resolve a busca em centenas de milissegundos, ao passo que o Neo4j, sem um operador indexado de vizinhança equivalente, gasta mais de uma ordem de grandeza a mais. É o motivo pelo qual o grupo espacial aparece como o único em que o PostgreSQL leva vantagem pela média, embora pela mediana o Neo4j continue à frente, apesar de o Neo4j vencer quatro das outras cinco consultas espaciais. As seções seguintes examinam cada grupo de operação em detalhe.
 
 \FloatBarrier
-\subsection{Resultado para Agregação}
+\subsection{Resultado para agregação}
 \label{subsec:performance-agregacao}
 
 No grupo de agregação, o Neo4j foi mais rápido em \num{23} das \num{30} consultas (Figura~\ref{fig:lat-agregacao}), mas o resultado se divide de forma reveladora entre os eixos temáticos: as sete consultas em que o PostgreSQL venceu concentram-se todas no eixo da saúde, ao passo que as agregações mais pesadas -- sobretudo as do eixo da educação -- foram vencidas pelo Neo4j por margens que chegam a \num{10} vezes ou mais. Dois fatores complementares explicam essa divisão: a estrutura dos dados de origem e os operadores escolhidos por cada sistema.
@@ -156,7 +156,7 @@ Nas agregações que percorrem grande parte da base, o PostgreSQL paga o custo d
 O quadro se inverte quando a consulta tem um filtro muito seletivo que o PostgreSQL consegue aplicar cedo. Na consulta \texttt{saude/Q17} (\num{16}\,ms contra \num{64}\,ms do Neo4j), o plano relacional começa por um \texttt{Seq Scan} sobre os atendimentos com o filtro \texttt{at\_04\_conv\_05}, que descarta \num{10973} das \num{11036} linhas logo de início; com apenas \num{63} linhas restantes, os \texttt{Index Scan} seguintes -- por \texttt{co\_unidade} e por contenção espacial -- custam quase nada. O Neo4j, em contraste, parte do topo da hierarquia geográfica e só aplica esse mesmo filtro perto do fim do plano, depois de expandir todos os equipamentos de saúde de todos os setores, percorrendo centenas de milhares de acessos de baixo nível (\texttt{dbHits}) para chegar às mesmas \num{63} linhas.
 
 \FloatBarrier
-\subsection{Resultado para Anti-Join}
+\subsection{Resultado para anti-junção}
 \label{subsec:performance-antijoin}
 
 A anti-junção -- encontrar as entidades que não têm um vínculo com outras, como \enquote{setores sem nenhum equipamento de saúde próximo} -- foi um dos grupos mais favoráveis ao Neo4j, que venceu todas as \num{8} consultas (Figura~\ref{fig:lat-antijoin}), com margens que vão de cerca de \num{1.5} a quase \num{13} vezes. Os dois sistemas dispõem de operadores dedicados para essa operação -- o PostgreSQL resolve com um \texttt{Nested Loop Anti Join} e o Neo4j com um operador \texttt{Anti} alimentado por um \texttt{Apply} --, de modo que a diferença está em como cada um verifica a ausência do vínculo.
@@ -178,7 +178,7 @@ A maior margem aparece na consulta \texttt{intersetorial/Q01} (\num{1580}\,ms co
 A margem, porém, encolhe quando o custo da consulta deixa de estar na anti-junção e passa a estar no volume do resultado. Na \texttt{saude/Q06} (\num{350}\,ms contra \num{228}\,ms, apenas cerca de \num{1.5} vez), o Neo4j ainda curto-circuita a checagem de ausência, mas precisa expandir a relação \texttt{TEM\_PERFIL} sobre centenas de milhares de nós e filtrá-los para produzir as quase \num{64000} linhas do resultado – trabalho comparável ao \texttt{Parallel Hash Join} do PostgreSQL, que nesse caso recorre pouco à compilação \textit{just-in-time}.
 
 \FloatBarrier
-\subsection{Resultado para Filtro}
+\subsection{Resultado para filtro}
 \label{subsec:performance-filtro}
 
 O filtro foi o grupo mais equilibrado entre os dois sistemas: embora o Neo4j tenha vencido em \num{8} das \num{12} consultas (Figura~\ref{fig:lat-filtro}), as margens são as menores de todos os grupos. Isso se deve pois filtrar depende sobretudo de quão cedo e quão seletivamente cada sistema descarta linhas, e não de percorrer relacionamentos, de modo que a vantagem estrutural do grafo pesa pouco aqui.
@@ -200,7 +200,7 @@ O PostgreSQL leva vantagem quando o filtro é muito seletivo e o planejador cons
 Nas maiores margens a favor do Neo4j, o padrão se inverte: o filtro é pouco seletivo e o PostgreSQL precisa varrer e combinar tabelas inteiras. Na \texttt{ed/Q09} (\num{1239}\,ms contra \num{103}\,ms, \num{12} vezes), o predicado mantém milhares de linhas, o plano relacional monta \texttt{Parallel Hash Join} sobre a tabela completa de setores e, sobretudo, a compilação \textit{just-in-time} do plano passa a dominar o tempo de execução. O Neo4j resolve a mesma consulta em \num{103}\,ms. O peso dessa compilação aparece também no sentido oposto. Na \texttt{ed/Q03} o custo estimado do plano ficou abaixo do limiar a partir do qual o PostgreSQL otimiza o código compilado, e a consulta passou a levar \num{58}\,ms, contra \num{76}\,ms do Neo4j – uma das quatro vitórias do PostgreSQL no grupo.
 
 \FloatBarrier
-\subsection{Resultado para Multi-Salto}
+\subsection{Resultado para multi-salto}
 \label{subsec:performance-multisalto}
 
 O multi-salto foi o grupo com a vantagem mais ampla e consistente do Neo4j, ele venceu todas as \num{10} consultas (Figura~\ref{fig:lat-multisalto}), por margens que vão de cerca de \num{6} a \num{15} vezes. Este é o resultado que mais claramente confirma a hipótese central deste trabalho – quanto mais relacionamentos uma consulta precisa atravessar, mais o modelo de grafos se distancia do relacional.
@@ -222,7 +222,7 @@ A razão está em como cada sistema materializa cada salto adicional. Na \texttt
 O contraste se acentua quando a consulta combina vários eixos de uma vez. Na \texttt{intersetorial/Q05} (\num{2120}\,ms contra \num{265}\,ms), que relaciona educação, saúde e demografia por município, o PostgreSQL compõe um \texttt{Merge Left Join} sobre sucessivas junções, repete a sonda espacial mais de cem mil vezes e compila \num{175} funções em JIT, enquanto o Neo4j encadeia operadores \texttt{Apply} -- um por subtotal -- cada um resolvido por travessia de caminho de comprimento variável (\texttt{VarLengthExpand}). A própria travessia da hierarquia territorial (\texttt{PARTE\_DE*..3}) é uma operação nativa de grafo, que o modelo relacional só consegue reproduzir como uma sequência de junções.
 
 \FloatBarrier
-\subsection{Resultado para Espacial}
+\subsection{Resultado para espacial}
 \label{subsec:performance-espacial}
 
 % RASCUNHO: revisar
@@ -424,7 +424,7 @@ Para entender o que separa os modelos, cada pergunta errada nos quatro cenários
 
 A causa mais comum, em todos os cenários, é a propriedade errada, que tem duas origens diferentes. Com a Camada A, ela costuma ser consequência da recuperação: em 16 dos 18 casos do Claude, a propriedade certa não estava no esquema, e o modelo usou a mais parecida que encontrou. Na pergunta sobre setores com domicílios sem banheiro de uso exclusivo (\texttt{ed/Q23}), por exemplo, a variável \texttt{v00495} não foi recuperada, e o Claude usou a \texttt{v00493}, de domicílios com nove ou mais banheiros, devolvendo 11 setores em vez de 156. Sem a Camada A, a propriedade certa está sempre no esquema, e os erros passam a ser escolhas entre variáveis de significado próximo. Para identificar as escolas que oferecem creche (\texttt{ed/Q05} e \texttt{ed/Q26}), por exemplo, o Claude usou o indicador de matrícula na etapa (\texttt{in\_inf\_cre}), enquanto a referência usa o número de turmas (\texttt{qt\_tur\_inf\_cre}); e, ao contar os idosos (\texttt{saude/Q06}), considerou apenas a faixa de 70 anos ou mais (\texttt{v01041}), sem somar a de 60 a 69 anos (\texttt{v01040}).
 
-Os modelos locais erram, além disso, na própria construção da consulta. Das 30 consultas que não chegaram a executar, cerca de um terço lê uma variável do Censo direto no setor censitário, e não no nó de perfil em que ela está, o que o CyVer reprova, e outro terço tem erros de sintaxe que o laço de correção não resolveu. Entre os erros de filtro, aparece com frequência uma condição escrita dentro de um \texttt{OPTIONAL MATCH}, onde ela deixa de filtrar. O Programa~\ref{lst:erro-optional} mostra a consulta do \texttt{llama3.1:8b} para a pergunta \texttt{ed/Q07}, sobre escolas públicas de Ensino Médio diurno em setores com pelo menos um domicílio com responsável indígena.
+Os modelos locais erram, além disso, na própria construção da consulta. Das 30 consultas que não chegaram a executar, cerca de um terço lê uma variável do Censo direto no setor censitário, e não no nó de perfil em que ela está, o que o CyVer reprova, e outro terço tem erros de sintaxe que o laço de correção não resolveu. Entre os erros de filtro, aparece com frequência uma condição escrita dentro de um \texttt{OPTIONAL MATCH}, onde ela deixa de filtrar. É o caso da consulta do \texttt{llama3.1:8b} para a pergunta \texttt{ed/Q07}, sobre escolas públicas de Ensino Médio diurno em setores com pelo menos um domicílio com responsável indígena:
 
 \begin{lstlisting}[style=trecho, escapeinside={(*@}{@*)}, caption={Consulta gerada pelo \texttt{llama3.1:8b} para a \texttt{ed/Q07}, em que a condição sobre os responsáveis indígenas, dentro do \texttt{OPTIONAL MATCH}, não filtra as escolas.}, label={lst:erro-optional}]
 MATCH (e:Escola)-[:LOCALIZADA_EM]->(s:SetorCensitario)
