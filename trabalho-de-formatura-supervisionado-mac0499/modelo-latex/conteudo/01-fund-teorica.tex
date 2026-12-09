@@ -61,7 +61,7 @@ Diferente do modelo relacional, que depende de tabelas associativas intermediár
 A especificação de modelagem mais difundida no mercado e adotada neste projeto é o \textbf{Modelo de Grafos de Propriedades} (\textit{Labeled Property Graph} -- LPG) \citep{oreilley:graph-db, neo4j:graphdb-concepts}, que estrutura os dados com base em três componentes fundamentais:
 \begin{itemize}
     \item \textbf{Nós:} Representam as entidades discretas do domínio de conhecimento (como um \texttt{SetorCensitario}, uma \texttt{Escola} ou uma \texttt{UnidadeDeSaude}). Cada nó pode receber um ou mais rótulos (\textit{labels}) que determinam sua classe ou categoria dentro do grafo.
-    \item \textbf{Relacionamentos ou Arestas:} Conectam os nós de forma direcionada, estabelecendo a associação semântica e estrutural entre eles (por exemplo, \texttt{(Escola){-}[:LOCALIZADA\_EM]->(SetorCensitario)}). Toda relação em um modelo LPG possui obrigatoriamente um tipo, uma direção e um ponto de início e fim.
+    \item \textbf{Relacionamentos ou Arestas:} Conectam os nós de forma direcionada, estabelecendo a associação semântica e estrutural entre eles (por exemplo, \texttt{(Escola){-}[:LOCALIZADA\_EM]->(SetorCensitario)}). Todo relacionamento em um modelo LPG possui obrigatoriamente um tipo, uma direção e um ponto de início e fim.
     \item \textbf{Propriedades:} São pares de chave-valor que podem ser anexados de forma dinâmica tanto aos nós quanto aos relacionamentos. Isso permite guardar atributos textuais ou numéricos detalhados (como o nome e os microdados estatísticos do INEP diretamente no nó da escola, ou a distância física e o tempo de caminhada como propriedades da própria aresta de conexão).
 \end{itemize}
 
