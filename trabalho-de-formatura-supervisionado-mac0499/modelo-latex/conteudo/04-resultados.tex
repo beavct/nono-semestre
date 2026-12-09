@@ -63,7 +63,7 @@ As duas métricas são apresentadas com representações diferentes, escolhidas 
 
 A \textbf{latência} é apresentada por meio de \textit{boxplots} (gráficos de caixa), que resumem a distribuição das medições de uma consulta ao longo de suas repetições. Em cada caixa, a linha central marca a mediana; um marcador triangular indica a média; os limites inferior e superior da caixa correspondem ao primeiro e ao terceiro quartis; e as hastes verticais (\textit{whiskers}) indicam a faixa dos valores não discrepantes. A altura da caixa comunica, portanto, a estabilidade da consulta: uma caixa achatada indica tempos de resposta previsíveis entre execuções, enquanto uma caixa alongada revela maior variação.
 
-A \textbf{memória de trabalho}, por outro lado, é apresentada nos gráficos por grupo como um gráfico de colunas, e não como \textit{boxplot}. Isso porque essa métrica é praticamente determinística, a mesma consulta aloca essencialmente a mesma memória a cada execução, de modo que uma caixa se reduziria a um traço e não acrescentaria informação. Cada coluna representa a mediana das execuções da consulta, com as colunas de PostgreSQL e Neo4j lado a lado para comparação direta. A única exceção é a visão geral por tipo de operação (Figura~\ref{fig:geral}), que, por reunir as medianas de várias consultas em cada grupo, apresenta a memória em \textit{boxplot}.
+A \textbf{memória de trabalho}, por outro lado, é apresentada nos gráficos por grupo como um gráfico de colunas, e não como \textit{boxplot}. Isso porque essa métrica é praticamente determinística, a mesma consulta aloca essencialmente a mesma memória a cada execução, de modo que uma caixa se reduziria a um traço e não acrescentaria informação. Cada coluna representa a mediana das execuções da consulta, com as colunas de PostgreSQL e Neo4j lado a lado para comparação direta. A única exceção é a visão geral por tipo de operação (Figura~\ref{fig:geral-memoria}), que, por reunir as medianas de várias consultas em cada grupo, apresenta a memória em \textit{boxplot}.
 
 Em ambos os tipos de gráfico, as consultas aparecem lado a lado, com o PostgreSQL e o Neo4j distinguidos por cor, permitindo a comparação direta entre os dois sistemas. O eixo vertical usa escala logarítmica, pois os tempos e as alocações de memória cobrem várias ordens de grandeza.
 
@@ -74,19 +74,21 @@ Além da latência e da memória, tanto o \texttt{EXPLAIN (ANALYZE, BUFFERS)} qu
 \subsection{Resultado geral}
 \label{subsec:performance-geral}
 
-A Figura~\ref{fig:geral} resume o desempenho por tipo de operação e já evidencia o resultado principal: o Neo4j foi mais rápido do que o PostgreSQL na maioria das consultas -- \num{53} das \num{66} --, com vantagem em todos os tipos de operação, salvo um único caso, discutido adiante. Diferentemente dos gráficos por grupo apresentados adiante, em que cada caixa resume as repetições de uma única consulta, aqui cada caixa condensa um tipo de operação inteiro: cada ponto é a mediana de uma consulta, e a caixa resume a distribuição dessas medianas dentro do grupo.
+A Figura~\ref{fig:geral-latencia} resume o desempenho por tipo de operação e já evidencia o resultado principal: o Neo4j foi mais rápido do que o PostgreSQL na maioria das consultas -- \num{53} das \num{66} --, com vantagem em todos os tipos de operação, salvo um único caso, discutido adiante. Diferentemente dos gráficos por grupo apresentados adiante, em que cada caixa resume as repetições de uma única consulta, aqui cada caixa condensa um tipo de operação inteiro: cada ponto é a mediana de uma consulta, e a caixa resume a distribuição dessas medianas dentro do grupo.
 
 Mais interessante do que a vantagem em si é como ela cresce com a quantidade de relacionamentos que a consulta precisa atravessar. Comparando a mediana das medianas de cada grupo, o Neo4j é apenas cerca de \num{1.1} vez mais rápido nas consultas de filtro – quase um empate –, \num{3} vezes nas de agregação, \num{6} vezes nas de anti-junção e chega a ser cerca de \num{10} vezes mais rápido nas consultas de multi-salto. Ou seja, quanto mais o problema se aproxima de uma travessia de relacionamentos e se afasta de uma leitura tabular simples, maior é a distância entre os dois sistemas. Esse comportamento é coerente com a natureza dos dois modelos: enquanto o modelo relacional resolve os relacionamentos com junções calculadas em tempo de consulta, o modelo de grafos os materializa como arestas navegáveis. É a adjacência livre de índice (\textit{index-free adjacency}) discutida na fundamentação teórica (Seção~\ref{cap:bd-grafo}), em que cada nó referencia diretamente os seus vizinhos e o custo de uma travessia depende da porção do grafo percorrida, e não do tamanho total da base \citep{oreilley:graph-db} -- evitando, assim, o custo que se acumula a cada junção adicional.
 
 \begin{figure}[!ht]
     \centering
-    \begin{subfigure}{0.48\textwidth}
+    \begin{subfigure}{0.8\textwidth}
         \centering
         \includegraphics[width=\textwidth]{graficos/boxplot_latencia_por_operacao.pdf}
         \caption{Latência por tipo de operação.}
         \label{fig:geral-latencia}
-    \end{subfigure}\hfill
-    \begin{subfigure}{0.48\textwidth}
+    \end{subfigure}
+
+    \vspace{0.8em}
+    \begin{subfigure}{0.8\textwidth}
         \centering
         \includegraphics[width=\textwidth]{graficos/boxplot_memoria_por_operacao.pdf}
         \caption{Memória de trabalho por tipo de operação.}
@@ -95,7 +97,7 @@ Mais interessante do que a vantagem em si é como ela cresce com a quantidade de
     \caption{Distribuição de latência e de memória de trabalho por tipo de operação, comparando PostgreSQL e Neo4j.\label{fig:geral}}
 \end{figure}
 
-A memória de trabalho segue a mesma tendência (Figura~\ref{fig:geral}): o Neo4j é, em geral, mais econômico, alocando menos memória do que o PostgreSQL na maioria das consultas de filtro, agregação e multi-salto. As anti-junções são o grupo em que os dois sistemas ficam mais próximos nesse quesito. No filtro, a diferença é extrema – como essas consultas não têm ordenação final nem agregação, o Neo4j produz as linhas em fluxo e reporta, nas \num{12} consultas, uma memória de trabalho de menos de \num{1}\,KB.
+A memória de trabalho segue a mesma tendência (Figura~\ref{fig:geral-memoria}): o Neo4j é, em geral, mais econômico, alocando menos memória do que o PostgreSQL na maioria das consultas de filtro, agregação e multi-salto. As anti-junções são o grupo em que os dois sistemas ficam mais próximos nesse quesito. No filtro, a diferença é extrema – como essas consultas não têm ordenação final nem agregação, o Neo4j produz as linhas em fluxo e reporta, nas \num{12} consultas, uma memória de trabalho de menos de \num{1}\,KB.
 
 A exceção ao domínio do Neo4j está nas consultas espaciais, e concentra-se sobretudo em um único caso: a consulta de vizinho mais próximo (\textit{k-nearest neighbors}) do eixo da saúde, destacada à parte nos gráficos do grupo espacial. Nela, o PostgreSQL -- apoiado no índice espacial do PostGIS -- resolve a busca em centenas de milissegundos, ao passo que o Neo4j, sem um operador indexado de vizinhança equivalente, gasta mais de uma ordem de grandeza a mais. É o motivo pelo qual o grupo espacial aparece como o único em que o PostgreSQL leva vantagem pela média, embora pela mediana o Neo4j continue à frente, apesar de o Neo4j vencer quatro das outras cinco consultas espaciais. As seções seguintes examinam cada grupo de operação em detalhe.
 
@@ -105,23 +107,23 @@ A exceção ao domínio do Neo4j está nas consultas espaciais, e concentra-se s
 
 No grupo de agregação, o Neo4j foi mais rápido em \num{23} das \num{30} consultas (Figura~\ref{fig:lat-agregacao}), mas o resultado se divide de forma reveladora entre os eixos temáticos: as sete consultas em que o PostgreSQL venceu concentram-se todas no eixo da saúde, ao passo que as agregações mais pesadas -- sobretudo as do eixo da educação -- foram vencidas pelo Neo4j por margens que chegam a \num{10} vezes ou mais. Dois fatores complementares explicam essa divisão: a estrutura dos dados de origem e os operadores escolhidos por cada sistema.
 
-Essa divisão por eixo reflete, em boa parte, a estrutura dos dados de cada domínio. Os dados de saúde concentram-se essencialmente em uma tabela de atendimentos com poucas colunas, de modo que as agregações desse eixo envolvem pouca reconstrução de relacionamentos e operam sobre volumes menores; nesse cenário mais simples, o PostgreSQL resolve as consultas com filtros e junções baratas e mantém-se competitivo -- por isso concentra aí as suas únicas vitórias no grupo. O censo da educação, por outro lado, distribui-se por várias tabelas, muitas delas com centenas de colunas, e reconstruir esses relacionamentos exige junções sucessivas e custosas; é justamente nessas agregações mais pesadas que a travessia de arestas materializadas do Neo4j se distancia mais, concentrando as maiores margens do grupo.
-
-\begin{figure}[!ht]
+\begin{figure}[p]
     \centering
-    \begin{subfigure}{0.48\textwidth}
+    \begin{subfigure}{0.7\textwidth}
         \centering
         \includegraphics[width=\textwidth]{graficos/grupo_latencia_agregacao_p1.pdf}
         \caption{Parte 1.}
-    \end{subfigure}\hfill
-    \begin{subfigure}{0.48\textwidth}
+    \end{subfigure}
+
+    \vspace{0.8em}
+    \begin{subfigure}{0.7\textwidth}
         \centering
         \includegraphics[width=\textwidth]{graficos/grupo_latencia_agregacao_p2.pdf}
         \caption{Parte 2.}
     \end{subfigure}
 
-    \vspace{1em}
-    \begin{subfigure}{0.48\textwidth}
+    \vspace{0.8em}
+    \begin{subfigure}{0.7\textwidth}
         \centering
         \includegraphics[width=\textwidth]{graficos/grupo_latencia_agregacao_p3.pdf}
         \caption{Parte 3.}
@@ -129,27 +131,32 @@ Essa divisão por eixo reflete, em boa parte, a estrutura dos dados de cada dom�
     \caption{Latência por consulta no grupo de agregação, PostgreSQL vs.\ Neo4j.\label{fig:lat-agregacao}}
 \end{figure}
 
-\begin{figure}[!ht]
+\begin{figure}[p]
     \centering
-    \begin{subfigure}{0.48\textwidth}
+    \begin{subfigure}{0.7\textwidth}
         \centering
         \includegraphics[width=\textwidth]{graficos/grupo_memoria_agregacao_p1.pdf}
         \caption{Parte 1.}
-    \end{subfigure}\hfill
-    \begin{subfigure}{0.48\textwidth}
+    \end{subfigure}
+
+    \vspace{0.8em}
+    \begin{subfigure}{0.7\textwidth}
         \centering
         \includegraphics[width=\textwidth]{graficos/grupo_memoria_agregacao_p2.pdf}
         \caption{Parte 2.}
     \end{subfigure}
 
-    \vspace{1em}
-    \begin{subfigure}{0.48\textwidth}
+    \vspace{0.8em}
+    \begin{subfigure}{0.7\textwidth}
         \centering
         \includegraphics[width=\textwidth]{graficos/grupo_memoria_agregacao_p3.pdf}
         \caption{Parte 3.}
     \end{subfigure}
     \caption{Memória de trabalho por consulta no grupo de agregação, PostgreSQL vs.\ Neo4j.\label{fig:mem-agregacao}}
 \end{figure}
+
+Essa divisão por eixo reflete, em boa parte, a estrutura dos dados de cada domínio. Os dados de saúde concentram-se essencialmente em uma tabela de atendimentos com poucas colunas, de modo que as agregações desse eixo envolvem pouca reconstrução de relacionamentos e operam sobre volumes menores; nesse cenário mais simples, o PostgreSQL resolve as consultas com filtros e junções baratas e mantém-se competitivo -- por isso concentra aí as suas únicas vitórias no grupo. O censo da educação, por outro lado, distribui-se por várias tabelas, muitas delas com centenas de colunas, e reconstruir esses relacionamentos exige junções sucessivas e custosas; é justamente nessas agregações mais pesadas que a travessia de arestas materializadas do Neo4j se distancia mais, concentrando as maiores margens do grupo.
+
 
 Nas agregações que percorrem grande parte da base, o PostgreSQL paga o custo de reconstruir os relacionamentos em tempo de consulta. Na consulta \texttt{ed/Q12}, por exemplo (\num{2140}\,ms contra \num{220}\,ms do Neo4j), o plano do PostgreSQL relaciona escolas e setores censitários por contenção geográfica com um \texttt{Index Scan} sobre o índice espacial GiST executado uma vez para cada um dos \num{103319} setores censitários, alimentando em seguida sucessivos \texttt{Hash Join} paralelos e um \texttt{Finalize GroupAggregate}; a compilação \textit{just-in-time} do próprio plano domina o tempo de execução. O Neo4j, para a mesma pergunta, parte de um \texttt{NodeByLabelScan} nos municípios e desce a hierarquia territorial navegando as arestas já materializadas (\texttt{Expand(All)} e \texttt{VarLengthExpand(All)} sobre \texttt{PARTE\_DE} e \texttt{LOCALIZADA\_EM}) até agregar, evitando tanto a junção espacial repetida quanto a construção das tabelas de \textit{hash}.
 
