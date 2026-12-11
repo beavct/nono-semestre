@@ -199,6 +199,22 @@ A segunda classe compreende operações sobre \textbf{polígonos} – adjacênci
 
 A segunda frente deste trabalho é a interface de consulta em linguagem natural, que traduz perguntas em português para consultas Cypher sobre o grafo (\textit{Text-to-Cypher}). Ela foi construída sobre um \textit{workflow} existente, o CyVerACT, descrito a seguir, com a adaptação dos modelos feita apenas por contexto, sem ajuste fino (Seção~\ref{subsec:adaptacao}), e a organização em agentes especializados discutida na Seção~\ref{subsec:multiagente}. Depois dele, são descritas as modificações feitas para adaptá-lo aos dados do CulturaEduca e aos modelos utilizados.
 
+Considere, como exemplo, a pergunta ``Quais escolas públicas que ofertam Ensino Médio e têm turmas no turno diurno estão localizadas em setores com pelo menos um domicílio do tipo casa com responsável indígena?''. Uma consulta Cypher que a responde é a seguinte, com as partes que correspondem a termos da pergunta em negrito:
+
+{\small
+\begin{alltt}
+MATCH (e:Escola)-[:\textbf{LOCALIZADA_EM}]->(s:SetorCensitario)
+      -[:TEM_PERFIL]->(p:\textbf{PerfilDomiciliosParte2})
+WHERE \textbf{e.tp_dependencia IN [1, 2, 3]}
+  AND \textbf{e.qt_tur_med > 0}
+  AND \textbf{e.qt_tur_bas_d > 0}
+  AND \textbf{p.v00094 > 0}
+RETURN e.id_aparelho, e.nm_aparelho;
+\end{alltt}
+}
+
+Cada termo da pergunta corresponde a uma propriedade ou aresta: ``escolas públicas'' a \texttt{tp\_dependencia} com os códigos 1, 2 e 3, ``ofertam Ensino Médio'' a \texttt{qt\_tur\_med} e ``responsável indígena'' a \texttt{v00094}, por exemplo. O modelo precisa encontrar essas propriedades entre centenas, algumas com nomes que nada dizem, e conhecer os seus valores, e é disso que tratam as modificações a seguir. A pergunta é uma das 66 do conjunto descrito no Capítulo~\ref{cap:consultas}, cada uma com a sua consulta correta, usado nos experimentos deste capítulo e na avaliação.
+
 \subsection{O \textit{workflow} de referência: CyVerACT}
 \label{subsec:cyveract}
 
@@ -273,19 +289,17 @@ A solução adotada substitui o casamento por nome pela recuperação por descri
 \subsubsection{Construção do dicionário de propriedades}
 \label{subsec:dicionario-variaveis}
 
-A fonte dessa recuperação é um dicionário que associa cada propriedade a uma descrição em linguagem natural. As descrições vêm do banco relacional de origem, em que cada coluna das tabelas de agregados do Censo e dos microdados de educação e saúde tem um comentário (\texttt{COMMENT ON COLUMN}) com a sua definição. Como os nomes das propriedades são os mesmos no PostgreSQL e no grafo, esses comentários são associados diretamente às propriedades.
+A fonte dessa recuperação é um dicionário que associa cada propriedade a uma descrição em linguagem natural. As descrições vêm do banco PostgreSQL do CulturaEduca, em que cada coluna das tabelas de agregados do Censo e dos microdados de educação e saúde tem um comentário (\texttt{COMMENT ON COLUMN}) com a sua definição. Como os nomes das propriedades são os mesmos no PostgreSQL e no grafo, esses comentários são associados diretamente às propriedades.
 
-A descrição isolada costuma ser ambígua. A da \texttt{v00644}, por exemplo, é apenas ``15 a 19 anos'', sem indicar que se trata do tema da alfabetização. Por isso, cada documento combina a descrição com o tema da propriedade, derivado do rótulo do nó em que ela está (\textit{Alfabetização}, para o \texttt{PerfilAlfabetizacao}).
+Cada propriedade é representada no índice por um texto curto, chamado aqui de documento, com até três partes. A primeira é o tema, derivado do rótulo do nó (\textit{Alfabetização}, para o \texttt{PerfilAlfabetizacao}), porque a descrição sozinha costuma ser ambígua, por exemplo, a da \texttt{v00644} é apenas ``15 a 19 anos''. A segunda é a descrição. A terceira, só nas 15 propriedades categóricas, são os códigos e os seus significados, como em \texttt{tp\_dependencia} (1 = Federal, 2 = Estadual, 3 = Municipal e 4 = Privada), lidos de uma tabela de metadados da plataforma (\texttt{metadata.attribute}). O mesmo vale para os códigos especiais de 28 propriedades numéricas, como o 88888, que marca um valor extremo. Nas 255 propriedades booleanas, os valores ficam de fora, pelo motivo discutido adiante.
 
-A extração consulta o grafo para saber quais propriedades existem em cada rótulo e o tipo de cada uma, o que deixa de fora as colunas que o ETL não carregou. Nas 15 propriedades categóricas, como a \texttt{tp\_dependencia} (1 = Federal, 2 = Estadual, 3 = Municipal e 4 = Privada), os valores possíveis são lidos do catálogo de colunas da plataforma, a tabela \texttt{metadata.attribute}, e entram no documento no formato em que aparecem na consulta. O mesmo vale para os códigos especiais de 28 propriedades numéricas, como o 88888, que marca um valor extremo nas quantidades. Os valores das 255 propriedades booleanas não entram no texto. Ao todo, o dicionário tem 1.800 propriedades. O código, o nome e a localização dos equipamentos não passam pela busca e aparecem sempre no esquema enviado ao modelo. 
+O dicionário tem 1.800 propriedades, extraídas do próprio grafo, de modo que só entram as que o ETL carregou. O identificador, o nome e a localização dos equipamentos ficam fora da busca e entram sempre no esquema. Duas listas feitas à mão completam as descrições: uma para as poucas colunas sem comentário na origem e outra que acrescenta termos usados nas perguntas, mas ausentes da descrição oficial, como em \texttt{tp\_dependencia}, que passa a ``Dependência Administrativa (rede pública ou privada)''.
 
-Duas listas mantidas à mão completam o dicionário, uma com descrições para as poucas colunas sem comentário na origem e outra com palavras que as perguntas usam e a descrição oficial não. A \texttt{tp\_dependencia}, descrita na fonte como ``Dependência Administrativa'', passa a ser ``Dependência Administrativa (rede pública ou privada)'', e outras cinco colunas categóricas receberam complementos do mesmo tipo.
-
-A decisão de acrescentar os valores ao texto veio de um experimento com três versões do documento de cada propriedade (Tabela~\ref{tab:rag-valores}), avaliadas pelo \textit{recall}@20 -- a proporção das propriedades do Cypher correto que aparecem entre as 20 primeiras recuperadas -- nas 65 consultas do Capítulo~\ref{cap:consultas} que usam o dicionário. Este e os demais experimentos da Camada A usam o modelo de \textit{embedding} \texttt{multilingual-e5-base}, cuja escolha é discutida na Seção~\ref{subsec:escolha-embedding}. Sem os valores, só uma das 11 ocorrências de colunas categóricas no gabarito é encontrada, e com eles o \textit{recall} dessas colunas chega a 0,82. Das 11 perguntas, 10 citam alguma das categorias, como ``federal, estadual ou municipal'', e nelas o \textit{recall} com os valores é de 0,90. Nas booleanas, as versões A e B empatam, e só a C, que acrescenta os valores também a elas, perde. O trecho \texttt{true = Sim, false = Não}, repetido em centenas de documentos, torna-os parecidos entre si e dificulta distinguir um do outro na busca. Por isso, a versão adotada é a B, em que os valores entram apenas no texto das colunas que não são booleanas.
+A decisão de acrescentar os valores ao texto veio de um experimento com três versões do documento de cada propriedade: com o tema e a descrição (A), também com os valores das colunas que não são booleanas (B) e com os valores de todas as colunas (C). Para cada uma das 65 perguntas do conjunto que usam o dicionário, mediu-se quantas das propriedades da consulta correta aparecem entre as 20 primeiras recuperadas, o \textit{recall}@20 (Tabela~\ref{tab:rag-valores}). Sem os valores, a busca encontra só uma das 11 ocorrências de colunas categóricas, e, com eles, o \textit{recall} dessas colunas chega a 0,82. Nas booleanas, A e B empatam, e C perde, porque o trecho \texttt{true = Sim, false = Não}, repetido em centenas de documentos, torna-os parecidos entre si. Por isso, a versão adotada é a B. Este e os demais experimentos da Camada A usam o modelo de \textit{embedding} \texttt{multilingual-e5-base} (Seção~\ref{subsec:escolha-embedding}).
 
 \begin{table}[htb]
   \centering
-  \caption{\textit{Recall}@20 de três versões do texto indexado de cada propriedade, por grupo de propriedade. Na versão A, o texto tem apenas o tema e a descrição; na B, também os valores possíveis das colunas que não são booleanas; na C, os valores de todas as colunas. A coluna \textit{Ocorrências} indica quantas vezes propriedades do grupo aparecem nas 65 consultas do gabarito, contando cada propriedade uma vez por consulta.\label{tab:rag-valores}}
+  \caption{\textit{Recall}@20 de três versões do texto indexado de cada propriedade, por grupo de propriedade. Na versão A, o texto tem apenas o tema e a descrição; na B, também os valores possíveis das colunas que não são booleanas; na C, os valores de todas as colunas. Os grupos são as propriedades categóricas, de códigos (como \texttt{tp\_dependencia}); as booleanas, de sim ou não (como \texttt{in\_agua\_potavel}); as variáveis do Censo, dos nós de perfil e do setor; e as demais propriedades dos equipamentos, em geral quantidades (como \texttt{qt\_tur\_med}). A coluna \textit{Ocorrências} indica quantas vezes propriedades do grupo aparecem nas consultas corretas das 65 perguntas, contando cada propriedade uma vez por consulta.\label{tab:rag-valores}}
   \begin{tabular}{lcccc}
     \toprule
     \textbf{Grupo} & \textbf{Ocorrências} & \textbf{A} & \textbf{B} & \textbf{C} \\
