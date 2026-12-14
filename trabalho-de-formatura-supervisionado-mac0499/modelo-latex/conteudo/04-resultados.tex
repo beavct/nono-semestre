@@ -366,7 +366,7 @@ Sem a Camada A, o acerto do Claude passou de 56\% para 71\%, com 14 perguntas ac
 
 A Camada B não alterou o acerto em nenhum dos três modelos. Com os modelos locais, as perguntas acertadas foram exatamente as mesmas com e sem a camada, e, com o Claude, no máximo três perguntas mudaram em cada sentido. O resultado é coerente com o conjunto de perguntas, em que apenas duas citam um lugar pelo nome, e esses nomes já aparecem nelas como estão gravados no grafo. O resultado vazio, a métrica mais ligada à Camada B, também foi raro em todos os cenários, entre 2\% e 9\% das perguntas, o que deixou pouco espaço para a camada atuar. As diferenças no acerto estrito e no número de correções também são pequenas.
 
-A taxa acerto cai com a dificuldade das perguntas nos modelos locais, e bem menos no Claude (Tabela~\ref{tab:llm-dificuldade}). Os dois modelos locais acertaram quatro das cinco perguntas fáceis, mas praticamente nenhuma das difíceis e extras. O Claude manteve um acerto entre 46\% e 91\% em todos os níveis, e, sem a Camada A, teve o melhor resultado justamente nas perguntas extras.
+A taxa de acerto cai com a dificuldade das perguntas nos modelos locais, e bem menos no Claude (Tabela~\ref{tab:llm-dificuldade}). Os dois modelos locais acertaram quatro das cinco perguntas fáceis, mas praticamente nenhuma das difíceis e extras difíceis. O Claude manteve um acerto entre 46\% e 91\% em todos os níveis, e, sem a Camada A, teve o melhor resultado justamente nas perguntas extras.
 
 \begin{table}[htb]
   \centering
@@ -408,11 +408,11 @@ Os modelos locais também dependeram mais do laço de correção. O \texttt{qwen
 \subsection{Análise dos erros}
 \label{subsec:llm-erros}
 
-Para entender o que separa os modelos, cada pergunta errada nos quatro cenários sem a Camada B foi examinada, comparando a consulta gerada com a de referência e os seus registros, e classificada pela causa principal do erro. Essa análise foi feita manualmente para cada consulta e registrada juntamente dos demais resultados no repositóio. A Tabela~\ref{tab:llm-erros} resume as categorias mais frequentes.
+Para entender o que separa os modelos, cada pergunta errada nos quatro cenários sem a Camada B foi examinada, comparando a consulta gerada com a de referência e os seus registros, e classificada pela causa principal do erro. Essa análise foi feita manualmente para cada consulta e registrada juntamente dos demais resultados no repositório. A Tabela~\ref{tab:llm-erros} resume as categorias mais frequentes.
 
 \begin{table}[htb]
   \centering
-  \caption{Causa principal dos erros pelo acerto de execução tolerante, nos cenários sem a Camada B. Em \enquote{outras} estão o caminho errado na hierarquia territorial, a multiplicação de linhas, a interpretação diferente da pergunta, a ordem das linhas, o padrão do grafo, a parte espacial e o tratamento de valores nulos.\label{tab:llm-erros}}
+  \caption{Causa principal dos erros das consultas que falharam no critério de execução tolerante, nos cenários sem a Camada B. Em \enquote{outras} estão o caminho errado na hierarquia territorial, a multiplicação de linhas, a interpretação diferente da pergunta, a ordem das linhas, o padrão do grafo, a parte espacial e o tratamento de valores nulos.\label{tab:llm-erros}}
   \small
   \begin{tabular}{lrrrr}
     \toprule
